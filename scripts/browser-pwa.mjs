@@ -17,6 +17,16 @@ try{
   const page=await context.newPage();await page.goto(base,{waitUntil:'domcontentloaded'});
   await page.locator('#landing-launch-app-btn').waitFor({timeout:30000});
   await page.getByRole('region',{name:'Install NomadOS'}).getByRole('button',{name:/How to install|Install app/}).waitFor();
+  await page.getByRole('heading',{level:1,name:/One app.*Every country.*Every visa.*Every adventure/}).waitFor();
+  await page.getByTestId('landing-preview-notice').waitFor();
+  for(const id of ['command','visas','trips','daily','expenses','community','alerts','how-it-works']){
+   const section=page.locator('#section-'+id);await section.scrollIntoViewIfNeeded();assert.ok(await section.isVisible(),'Missing landing section: '+id);
+  }
+  await page.getByRole('navigation',{name:'Public navigation'}).getByRole('button',{name:'Features',exact:true}).click();
+  for(const name of ['2. Visa Tracking','3. Trip Planning','4. Day-by-Day AI','5. Expenses','6. Meetups','1. Command Center']){
+   await page.getByRole('button',{name,exact:true}).click();
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Landing overflow: '+name+' at '+width);
+  }
   await page.locator('#landing-launch-app-btn').click();
   await page.locator('#home-dashboard-view').waitFor({timeout:30000});
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Workspace overflow at '+width);

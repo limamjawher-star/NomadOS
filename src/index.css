@@ -158,3 +158,23 @@
  .nd-card{padding:14px}
 }
 @media(display-mode:standalone){body{overscroll-behavior-y:contain}}
+
+/* Preserve the original public showcase at every viewport. */
+#nomados-landing-page{min-width:0;overflow-wrap:anywhere}
+#nomados-landing-page section[id]{scroll-margin-top:7rem}
+#nomados-landing-page .landing-demo{min-width:0;max-width:100%;border:0;padding:0;margin:0}
+#nomados-landing-page .landing-demo button{cursor:default}
+#nomados-landing-page .landing-demo>div{min-width:0}
+@media(max-width:767px){
+ #nomados-landing-page header>div:first-child{gap:.375rem}
+ #nomados-landing-page header>div:last-child{gap:.25rem}
+ #nomados-landing-page header>div:last-child button{padding-inline:.625rem;min-height:40px}
+ #nomados-landing-page nav button{min-height:36px;flex-shrink:0}
+ #nomados-landing-page section[id]{padding-block:2.75rem}
+ #nomados-landing-page section[id]>div{min-width:0}
+ #nomados-landing-page .landing-demo>div{min-width:340px}
+ #nomados-landing-page .landing-demo{overflow-x:auto}
+ #nomados-landing-page #section-community .relative.h-64{padding:12px}
+ #nomados-landing-page #section-community .absolute.left-12{left:0}
+ #nomados-landing-page #section-community .absolute.right-16{right:0}
+}
