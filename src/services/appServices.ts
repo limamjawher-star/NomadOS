@@ -6,7 +6,7 @@ export class AppServices {
   // TRIPS
   static async addTrip(userId: string, trip: TripDestination) {
     await db.trips.put({
-      id: trip.id || uuidv4(),
+      id: uuidv4(),
       user_id: userId,
       city: trip.city,
       country: trip.country,
@@ -26,14 +26,16 @@ export class AppServices {
     });
   }
 
-  static async deleteTrip(id: string) {
-    await db.trips.update(id, { deleted_at: new Date().toISOString(), sync_status: 'pending_delete' });
+  static async deleteTrip(userId: string, id: string) {
+    const row = await db.trips.get(id);
+    if (!row || row.user_id !== userId) throw new Error('Record not found');
+    await db.trips.update(id, { deleted_at: new Date().toISOString(), updated_at: new Date().toISOString(), sync_status: 'pending_delete' });
   }
 
   // EXPENSES
   static async addExpense(userId: string, exp: NomadExpense) {
     await db.expenses.put({
-      id: exp.id || uuidv4(),
+      id: uuidv4(),
       user_id: userId,
       date: exp.date,
       description: exp.description,
@@ -51,14 +53,16 @@ export class AppServices {
     });
   }
 
-  static async deleteExpense(id: string) {
-    await db.expenses.update(id, { deleted_at: new Date().toISOString(), sync_status: 'pending_delete' });
+  static async deleteExpense(userId: string, id: string) {
+    const row = await db.expenses.get(id);
+    if (!row || row.user_id !== userId) throw new Error('Record not found');
+    await db.expenses.update(id, { deleted_at: new Date().toISOString(), updated_at: new Date().toISOString(), sync_status: 'pending_delete' });
   }
 
   // SCHENGEN
   static async addSchengenStay(userId: string, stay: SchengenStay) {
     await db.schengenStays.put({
-      id: stay.id || uuidv4(),
+      id: uuidv4(),
       user_id: userId,
       country: stay.country,
       country_code: stay.countryCode,
@@ -72,14 +76,16 @@ export class AppServices {
     });
   }
 
-  static async deleteSchengenStay(id: string) {
-    await db.schengenStays.update(id, { deleted_at: new Date().toISOString(), sync_status: 'pending_delete' });
+  static async deleteSchengenStay(userId: string, id: string) {
+    const row = await db.schengenStays.get(id);
+    if (!row || row.user_id !== userId) throw new Error('Record not found');
+    await db.schengenStays.update(id, { deleted_at: new Date().toISOString(), updated_at: new Date().toISOString(), sync_status: 'pending_delete' });
   }
 
   // INCOMES
   static async addIncome(userId: string, inc: NomadIncomeStream) {
     await db.income.put({
-      id: inc.id || uuidv4(),
+      id: uuidv4(),
       user_id: userId,
       source: inc.source,
       type: inc.type,
@@ -96,14 +102,17 @@ export class AppServices {
     });
   }
 
-  static async deleteIncome(id: string) {
-    await db.income.update(id, { deleted_at: new Date().toISOString(), sync_status: 'pending_delete' });
+  static async deleteIncome(userId: string, id: string) {
+    const row = await db.income.get(id);
+    if (!row || row.user_id !== userId) throw new Error('Record not found');
+    await db.income.update(id, { deleted_at: new Date().toISOString(), updated_at: new Date().toISOString(), sync_status: 'pending_delete' });
   }
 
   // TAX PRESENCE
   static async updateTaxPresence(userId: string, tp: TaxPresence) {
      const existing = await db.taxPresence.get(tp.id);
      if (existing) {
+         if (existing.user_id !== userId) throw new Error('Record not found');
          await db.taxPresence.update(tp.id, {
              days_spent: tp.daysSpent,
              tax_residency_risk: tp.taxResidencyRisk,
@@ -133,7 +142,7 @@ export class AppServices {
   // GOALS
   static async addGoal(userId: string, goal: NomadFinancialGoal) {
      await db.goals.put({
-        id: goal.id || uuidv4(),
+        id: uuidv4(),
         user_id: userId,
         title: goal.title,
         target_usd: goal.targetUSD,
@@ -148,7 +157,9 @@ export class AppServices {
      });
   }
 
-  static async updateGoal(id: string, newAmount: number) {
+  static async updateGoal(userId: string, id: string, newAmount: number) {
+     const row = await db.goals.get(id);
+     if (!row || row.user_id !== userId) throw new Error('Record not found');
      await db.goals.update(id, {
          current_usd: newAmount,
          updated_at: new Date().toISOString(),

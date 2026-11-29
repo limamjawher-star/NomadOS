@@ -36,28 +36,15 @@ export const PricingModal: React.FC<PricingModalProps> = ({
   const handleApplyPromo = () => {
     setPromoError('');
     setPromoSuccess('');
-    const code = promoCode.trim().toUpperCase();
-    if (code === 'NOMAD2026' || code === 'ORANGE' || code === 'PRO2026') {
-      setDiscountPercent(100);
-      setPromoSuccess('100% OFF Code Applied!');
-    } else if (code === 'NOMAD50') {
-      setDiscountPercent(50);
-      setPromoSuccess('50% OFF Applied!');
-    } else {
-      setPromoError('Invalid promo code');
-    }
+    setDiscountPercent(0);
+    setPromoError('Promo codes are unavailable during beta.');
   };
 
   const handleUpgrade = () => {
     onUpgradePro(billingCycle);
-    setIsSuccess(true);
-    setTimeout(() => {
-      setIsSuccess(false);
-      onClose();
-    }, 1800);
   };
 
-  const basePrice = billingCycle === 'yearly' ? 79.99 : 9.99;
+  const basePrice = billingCycle === 'yearly' ? 39.99 : 4.99;
   const finalPrice = discountPercent > 0 
     ? (basePrice * (1 - discountPercent / 100)).toFixed(2)
     : basePrice.toFixed(2);
@@ -223,14 +210,14 @@ export const PricingModal: React.FC<PricingModalProps> = ({
                 {billingCycle === 'yearly' ? (
                   <div>
                     <span className="text-3xl font-bold text-stone-900">
-                      ${discountPercent > 0 ? finalPrice : '79.99'}
+                      ${discountPercent > 0 ? finalPrice : '39.99'}
                     </span>
-                    <span className="text-xs text-stone-500 ml-1">/ year ($6.66/mo)</span>
+                    <span className="text-xs text-stone-500 ml-1">/ year ($3.33/mo)</span>
                   </div>
                 ) : (
                   <div>
                     <span className="text-3xl font-bold text-stone-900">
-                      ${discountPercent > 0 ? finalPrice : '9.99'}
+                      ${discountPercent > 0 ? finalPrice : '4.99'}
                     </span>
                     <span className="text-xs text-stone-500 ml-1">/ month</span>
                   </div>
@@ -275,7 +262,7 @@ export const PricingModal: React.FC<PricingModalProps> = ({
             >
               <Sparkles className="w-3.5 h-3.5 text-amber-200" strokeWidth={1.75} />
               <span>
-                Upgrade to Pro — ${finalPrice}{billingCycle === 'yearly' ? '/yr' : '/mo'}
+                Pro billing coming soon
               </span>
             </button>
           </div>
