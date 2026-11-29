@@ -1,5 +1,6 @@
 // Explicit opt-in, dedicated confirmed disposable accounts in a TEST project only.
 import assert from 'node:assert/strict';
+import {createHmac} from 'node:crypto';
 import {createClient} from '@supabase/supabase-js';
 const env=process.env;
 assert.equal(env.NOMADOS_TEST_ISOLATION,'YES','Use an isolated test project and disposable accounts only.');
@@ -38,6 +39,27 @@ try{
  await b.storage.from('documents').remove([path]);
  const still=await a.storage.from('documents').download(path);assert.ok(!still.error&&still.data,'Foreign delete did not remove file');
  const gone=await a.storage.from('documents').remove([path]);assert.ok(!gone.error,'Owner removal');const check=await a.storage.from('documents').download(path);assert.ok(check.error&&!check.data,'Removal verified');path=undefined;
+ if(local&&env.NOMADOS_TEST_MFA==='YES'){
+  const enrollment=await a.auth.mfa.enroll({factorType:'totp',friendlyName:'CI fixture'});assert.ok(!enrollment.error&&enrollment.data,'TOTP enrollment');
+  const factorId=enrollment.data.id,secret=enrollment.data.totp.secret;
+  const totp=()=>{let bits=0,value=0;const bytes=[];for(const char of secret.toUpperCase().replace(/=+$/,'')){const n='ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'.indexOf(char);assert.ok(n>=0);value=(value<<5)|n;bits+=5;if(bits>=8){bytes.push((value>>>(bits-8))&255);bits-=8;}}const count=Buffer.alloc(8);count.writeBigUInt64BE(BigInt(Math.floor(Date.now()/30000)));const hash=createHmac('sha1',Buffer.from(bytes)).update(count).digest();return String((hash.readUInt32BE(hash[19]&15)&0x7fffffff)%1000000).padStart(6,'0');};
+  const verify=await a.auth.mfa.challengeAndVerify({factorId,code:totp()});assert.ok(!verify.error,'TOTP verify');
+  const gate=await a.rpc('nomados_mfa_session_allowed');assert.equal(gate.data,true,'AAL2 allowed');
+  const read=await a.from('expenses').select('id').eq('id',id);assert.equal(read.data?.length,1,'AAL2 owner read');
+  const low=make();try{
+   const login=await low.auth.signInWithPassword({email:env.NOMADOS_TEST_EMAIL_A,password:env.NOMADOS_TEST_PASSWORD_A});assert.ok(!login.error,'Password-only login');
+   const blocked=await low.rpc('nomados_mfa_session_allowed');assert.equal(blocked.data,false,'Password-only enrolled session blocked');
+   const deniedRow=await low.from('expenses').select('id').eq('id',id);assert.ok(deniedRow.error||deniedRow.data?.length===0,'AAL1 row denied');
+   const protectedPath=owner+'/vault/'+crypto.randomUUID()+'.pdf';
+   const deniedUpload=await low.storage.from('documents').upload(protectedPath,bytes,{contentType:'application/pdf'});assert.ok(deniedUpload.error,'AAL1 upload denied');
+   const highUpload=await a.storage.from('documents').upload(protectedPath,bytes,{contentType:'application/pdf'});assert.ok(!highUpload.error,'AAL2 upload');path=protectedPath;
+   const deniedDownload=await low.storage.from('documents').download(path);assert.ok(deniedDownload.error&&!deniedDownload.data,'AAL1 download denied');
+   const highDelete=await a.storage.from('documents').remove([path]);assert.ok(!highDelete.error,'AAL2 cleanup');path=undefined;
+   const other=await b.rpc('nomados_mfa_session_allowed');assert.equal(other.data,true,'Unenrolled account allowed');
+  }finally{await low.auth.signOut({scope:'local'});}
+  const removed=await a.auth.mfa.unenroll({factorId});assert.ok(!removed.error,'TOTP removal');await a.auth.refreshSession();
+  console.log('Real local TOTP and AAL access protection: passed');
+ }
  console.log('Disposable account isolation: passed');
 }finally{
  if(path)await a.storage.from('documents').remove([path]);

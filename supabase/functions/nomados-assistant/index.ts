@@ -18,6 +18,9 @@ Deno.serve(async req=>{
   if(!auth.ok)return reply(401,{error:'Sign in required'});
   const user=await auth.json();
   if(typeof user.id!=='string'||!/^[0-9a-f-]{36}$/i.test(user.id)||user.is_anonymous===true||!user.email_confirmed_at)return reply(403,{error:'Confirmed account required'});
+ const mfa=await fetch(url+'/rest/v1/rpc/nomados_mfa_session_allowed',{method:'POST',headers:{apikey:anon,Authorization:token,'Content-Type':'application/json'},body:'{}',signal:AbortSignal.timeout(5000)});
+ if(!mfa.ok)return reply(503,{error:'Session security check unavailable'});
+ if(await mfa.json()!==true)return reply(403,{error:'Two-step verification required'});
   const key=Deno.env.get('GEMINI_API_KEY'),model=Deno.env.get('NOMADOS_AI_MODEL');
   if(Deno.env.get('NOMADOS_AI_ENABLED')!=='true'||!key||!model||!/^gemini-[a-z0-9.-]{1,60}$/.test(model))return reply(503,{error:'Cloud AI is not enabled. Local planning tools are available.'});
   if(!req.headers.get('content-type')?.startsWith('application/json'))return reply(415,{error:'JSON required'});
