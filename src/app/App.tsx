@@ -16,7 +16,7 @@ import { LandingPage } from './LandingPage';
 import { OfflineIndicator } from '../components/feedback/OfflineIndicator';
 
 import { useLiveQuery } from 'dexie-react-hooks';
-import { db } from '../lib/db';
+import { db, type LocalTrip, type LocalExpense, type LocalIncome, type LocalSchengenStay, type LocalTaxPresence, type LocalGoal } from '../lib/db';
 import { useAuth } from '../features/auth/AuthContext';
 import { AppServices } from '../services/appServices';
 import { SyncService } from '../services/syncService';
@@ -54,12 +54,12 @@ function Workspace() {
   }, [authUser?.id]);
 
   // Read data from Dexie
-  const liveTrips = useLiveQuery(() => authUser ? db.trips.where('user_id').equals(authUser.id).filter(x => !x.deleted_at).toArray() : Promise.resolve([]), [authUser?.id]) || [];
-  const liveExpenses = useLiveQuery(() => authUser ? db.expenses.where('user_id').equals(authUser.id).filter(x => !x.deleted_at).toArray() : Promise.resolve([]), [authUser?.id]) || [];
-  const liveIncomes = useLiveQuery(() => authUser ? db.income.where('user_id').equals(authUser.id).filter(x => !x.deleted_at).toArray() : Promise.resolve([]), [authUser?.id]) || [];
-  const liveSchengen = useLiveQuery(() => authUser ? db.schengenStays.where('user_id').equals(authUser.id).filter(x => !x.deleted_at).toArray() : Promise.resolve([]), [authUser?.id]) || [];
-  const liveTax = useLiveQuery(() => authUser ? db.taxPresence.where('user_id').equals(authUser.id).filter(x => !x.deleted_at).toArray() : Promise.resolve([]), [authUser?.id]) || [];
-  const liveGoals = useLiveQuery(() => authUser ? db.goals.where('user_id').equals(authUser.id).filter(x => !x.deleted_at).toArray() : Promise.resolve([]), [authUser?.id]) || [];
+  const liveTrips = useLiveQuery<LocalTrip[]>(() => authUser ? db.trips.where('user_id').equals(authUser.id).filter(x => !x.deleted_at).toArray() : Promise.resolve([]), [authUser?.id]) || [];
+  const liveExpenses = useLiveQuery<LocalExpense[]>(() => authUser ? db.expenses.where('user_id').equals(authUser.id).filter(x => !x.deleted_at).toArray() : Promise.resolve([]), [authUser?.id]) || [];
+  const liveIncomes = useLiveQuery<LocalIncome[]>(() => authUser ? db.income.where('user_id').equals(authUser.id).filter(x => !x.deleted_at).toArray() : Promise.resolve([]), [authUser?.id]) || [];
+  const liveSchengen = useLiveQuery<LocalSchengenStay[]>(() => authUser ? db.schengenStays.where('user_id').equals(authUser.id).filter(x => !x.deleted_at).toArray() : Promise.resolve([]), [authUser?.id]) || [];
+  const liveTax = useLiveQuery<LocalTaxPresence[]>(() => authUser ? db.taxPresence.where('user_id').equals(authUser.id).filter(x => !x.deleted_at).toArray() : Promise.resolve([]), [authUser?.id]) || [];
+  const liveGoals = useLiveQuery<LocalGoal[]>(() => authUser ? db.goals.where('user_id').equals(authUser.id).filter(x => !x.deleted_at).toArray() : Promise.resolve([]), [authUser?.id]) || [];
 
   // Re-map Dexie records back to expected UI types
   const state = {
