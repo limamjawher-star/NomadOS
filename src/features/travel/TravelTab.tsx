@@ -30,6 +30,7 @@ import {
   NomadExpense,
   DayItineraryActivity
 } from '../../types';
+import {convertedAmount} from '../finance/financePlanning';
 import { workspaceMetrics,usd } from '../../utils/workspaceMetrics';
 import { CompliancePanel } from './CompliancePanel';
 import { COUNTRY_OPTIONS,countryCodeFor,localToday,validInterval } from '../../utils/compliance';
@@ -97,6 +98,9 @@ export const TravelTab: React.FC<TravelTabProps> = ({
   const [expDesc, setExpDesc] = useState('');
   const [expCategory, setExpCategory] = useState<NomadExpense['category']>('Accommodation');
   const [expAmount, setExpAmount] = useState<number>(50);
+  const [travelExpenseRate,setTravelExpenseRate]=useState('');
+  const [travelExpenseDate,setTravelExpenseDate]=useState(localToday);
+  const [expenseError,setExpenseError]=useState('');
   const [expCurrency, setExpCurrency] = useState('EUR');
 
   // New Schengen stay form state
@@ -154,11 +158,12 @@ export const TravelTab: React.FC<TravelTabProps> = ({
   const handleSaveExpense = (e: React.FormEvent) => {
     e.preventDefault();
     if (!expDesc || expAmount <= 0) return;
-    const curr = getCurrency(expCurrency);
-    const amountUSD = Math.round(expAmount * curr.rateInUSD);
+    const amountUSD=convertedAmount(expAmount,expCurrency,expCurrency==='USD'?1:Number(travelExpenseRate));
+    if(amountUSD===null||!validInterval(travelExpenseDate,travelExpenseDate)){setExpenseError('Enter a valid date, amount and conversion rate.');return;}
+    setExpenseError('');
     onAddExpense({
       id: `exp-${Date.now()}`,
-      date: new Date().toISOString().split('T')[0],
+      date: travelExpenseDate,
       description: expDesc,
       category: expCategory,
       amount: expAmount,
@@ -791,7 +796,7 @@ export const TravelTab: React.FC<TravelTabProps> = ({
                 <label className="block text-xs font-semibold text-stone-700 mb-1">Currency</label>
                 <select
                   value={expCurrency}
-                  onChange={(e) => setExpCurrency(e.target.value)}
+                  onChange={(e) => {setExpCurrency(e.target.value);setTravelExpenseRate('');}}
                   className="w-full px-3.5 py-2 rounded-xl border border-stone-200 text-xs font-semibold bg-white focus:outline-none focus:border-orange-500"
                 >
                   {CURRENCY_REGIONS.map((reg) => (
@@ -808,6 +813,9 @@ export const TravelTab: React.FC<TravelTabProps> = ({
             </div>
 
             <div>
+              {expenseError&&<p role="alert" className="text-xs text-red-700">{expenseError}</p>}
+              <label className="block text-xs mb-2">Expense date<input required type="date" value={travelExpenseDate} onChange={e=>setTravelExpenseDate(e.target.value)} className="block w-full border rounded-xl p-2"/></label>
+              {expCurrency!=='USD'&&<label className="block text-xs mb-2">Actual USD per 1 {expCurrency}<input required type="number" min="0.00000001" step="any" value={travelExpenseRate} onChange={e=>setTravelExpenseRate(e.target.value)} className="block w-full border rounded-xl p-2"/></label>}
               <label className="block text-xs font-semibold text-stone-700 mb-1">Category</label>
               <select
                 value={expCategory}

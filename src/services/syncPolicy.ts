@@ -27,7 +27,7 @@ export function canPull(current: Snapshot | undefined, incoming: Snapshot, userI
   if (!owned(incoming,userId)) return false;
   if (!current) return true;
   if (!owned(current,userId) || current.sync_status!=='synced') return false;
-  return Date.parse(incoming.updated_at)>=Date.parse(current.updated_at);
+  return compareServerVersions(incoming.updated_at,current.updated_at)>=0;
 }
 
 // Compare exact server timestamp, never a device wall clock. Older queued edits without a base need review.
@@ -37,4 +37,12 @@ export function canPushUpdate(sent:Snapshot,remote:Snapshot,userId:string){
 }
 export function afterAcknowledgedEdit(current:Snapshot,remote:Snapshot){
  return {...current,created_at:remote.created_at,base_updated_at:remote.updated_at,sync_status:current.deleted_at?'pending_delete':'pending_update'} as Snapshot;
+}
+
+// PostgreSQL timestamps may contain microseconds; Date.parse truncates them.
+export function compareServerVersions(a:string,b:string){
+ const x=Date.parse(a),y=Date.parse(b);if(!Number.isFinite(x)||!Number.isFinite(y))return -1;
+ if(x!==y)return x-y;
+ const fraction=(v:string)=>Number((v.match(/:\d{2}\.(\d+)(?:Z|[+-]\d{2}:\d{2})$/)?.[1]||'').padEnd(6,'0').slice(0,6));
+ return fraction(a)-fraction(b);
 }

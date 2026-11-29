@@ -74,6 +74,7 @@ if not ((select count(*) from public.tax_presence)=0) then raise exception 'tax_
  begin insert into public.tax_presence(user_id,country,country_code,days_spent,year,max_safe_days,tax_residency_risk) values ('00000000-0000-4000-8000-000000000001','France','FR',10,2026,90,'low'); raise exception 'foreign insert accepted'; exception when insufficient_privilege then null; end;
  if not ((select count(*) from public.profiles)=0) then raise exception 'foreign profile visible'; end if;
  if not ((select count(*) from storage.objects)=0) then raise exception 'foreign file visible'; end if;
+ delete from storage.objects; get diagnostics n=row_count; if n<>0 then raise exception 'foreign file deleted'; end if;
 end $$;
 reset role;
 set local role anon;
