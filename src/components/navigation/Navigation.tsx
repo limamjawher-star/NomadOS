@@ -1,8 +1,8 @@
 import React,{useEffect,useState} from 'react';
-import {LayoutDashboard,Plane,Wallet,Compass,MessageSquare,Sparkles,User,Ellipsis,X,House} from 'lucide-react';
+import {LayoutDashboard,Plane,Wallet,Compass,MessageSquare,Sparkles,User,Ellipsis,X,House,FolderLock} from 'lucide-react';
 import {Logo} from '../ui/Logo';
-export type WorkspaceTab='home'|'travel'|'finance'|'explore'|'social'|'me'|'ai'|'life';
-const tabs=[{id:'home',label:'Overview',icon:LayoutDashboard},{id:'travel',label:'Travel',icon:Plane},{id:'finance',label:'Finance',icon:Wallet},{id:'life',label:'Life abroad',icon:House},{id:'explore',label:'Explore',icon:Compass},{id:'ai',label:'Intelligence',icon:Sparkles},{id:'social',label:'Community',icon:MessageSquare},{id:'me',label:'Account',icon:User}] as const;
+export type WorkspaceTab='home'|'travel'|'finance'|'explore'|'social'|'me'|'ai'|'life'|'vault';
+const tabs=[{id:'home',label:'Overview',icon:LayoutDashboard},{id:'travel',label:'Travel',icon:Plane},{id:'finance',label:'Finance',icon:Wallet},{id:'life',label:'Life abroad',icon:House},{id:'vault',label:'Documents',icon:FolderLock},{id:'explore',label:'Explore',icon:Compass},{id:'ai',label:'Intelligence',icon:Sparkles},{id:'social',label:'Community',icon:MessageSquare},{id:'me',label:'Account',icon:User}] as const;
 interface Props{activeTab:WorkspaceTab;onSelectTab:(tab:WorkspaceTab)=>void}
 export function Navigation({activeTab,onSelectTab}:Props){
  const [more,setMore]=useState(false);
