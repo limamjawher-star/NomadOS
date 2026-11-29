@@ -1,0 +1,16 @@
+# Phase 12E/F — Legal drafts and workspace refinement
+The approved landing page is frozen. No checkout, SMTP, AI provider, paid service or account-erasure activation. Public /legal page, versioned beta drafts, links from auth and pricing modals and account legal section. Drafts are not final contracts or a certification of legal compliance; no acceptance tracking or payment consent has been introduced.
+
+## Required operator decisions before any public/commercial launch
+- Verify operator legal name, business status, address and public support/privacy contact. No invented operator identity or jurisdiction.
+- Review Tunisia's Organic Law 2004-63, including declarations and overseas transfer authorization (INPDP); confirm current requirements and applicable approvals before using foreign processing providers. Review actual data map, vendor agreements, locations and subprocessor disclosures. https://www.inpdp.tn/Texte.html
+- For EU-targeted users, assess GDPR applicability, lawful bases by processing purpose, controller/processor responsibilities, required transparency, retention/erasure and transfers. https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng/
+- Determine consumer law in offered markets; review EU distance-contract disclosures and applicable withdrawal rules for digital services, renewal notices, cancellation mechanism and refund procedure. Do not use blanket no-refund terms. https://europa.eu/youreurope/citizens/consumers/shopping/returns/index_en.htm
+- Confirm retention schedule and backup lifecycle; establish working support, rights-request and deletion procedures. Review actual tracking/network requests and optional analytics consent before activation.
+- Verify Paddle merchant eligibility and actual provider terms. No universal refund promises. Final operator-approved effective date, terms version and required consent evidence must precede paid checkout. Legal professional review recommended.
+
+## UX scope
+Account navigation groups profile, security, billing, data, help, legal, administration; guest sees only available sections. Lazy loads account help/security/legal, retains visited panels to avoid losing drafts during tab switching. Admin console still independently verifies roles. Keyboard arrow navigation and roving tabIndex, skip link, focus management for pricing/auth dialogs, escape focus return on mobile More menu, scoped design tokens and touch target refinements. No runtime dependency added. Legal route requires online shell on first visit. No full WCAG compliance assertion; WCAG 2.2 reference: https://www.w3.org/TR/WCAG22/ .
+
+## Verification
+CI browser test visits all ten guest workspace pages at 390/768/1440 px, checks overflow on navigation, account sections and legal route, keyboard tab/focus behavior, guest access gates and existing offline shell. Captures synthetic guest screenshots only (7-day artifact retention). These captures require visual inspection; automated checks do not substitute for physical mobile/Safari, screen-reader or authenticated operator review. No real customer records are used. Preserve existing homepage source and landing CSS rules.
