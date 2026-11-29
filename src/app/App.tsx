@@ -39,6 +39,9 @@ function Workspace() {
   const preferences = safePreferences(authUser?.user_metadata.nomados_preferences);
   
   const [activeTab, setActiveTab] = useState<'home'|'travel'|'finance'|'explore'|'social'|'me'|'ai'>('home');
+  const [travelStart,setTravelStart]=useState<'trips'|'visas'>('trips');
+  const [newTripRequest,setNewTripRequest]=useState(0);
+  const navigate=(tab:typeof activeTab)=>{setTravelStart('trips');setNewTripRequest(0);setActiveTab(tab);window.scrollTo({top:0,behavior:'instant'});};
   const [viewMode, setViewMode] = useState<'landing'|'app'>(authUser ? 'app' : 'landing');
   const [isPricingOpen, setIsPricingOpen] = useState(false);
   const [isAuthOpen, setIsAuthOpen] = useState(false);
@@ -185,22 +188,20 @@ function Workspace() {
           />
         </main>
       ) : (
-        <div className="w-full min-h-screen bg-stone-50 flex flex-col">
-          <TopHeader state={state as any} onNavigateTab={setActiveTab} onOpenPricing={() => setIsPricingOpen(true)} />
+        <div className="nomados-workspace w-full min-h-screen flex flex-col lg:pl-60">
+          <TopHeader state={state as any} activeTab={activeTab} onNavigateTab={navigate} onOpenPricing={() => setIsPricingOpen(true)} />
           {authUser && <SyncStatus userId={authUser.id} />}
           {!authUser && <div className="bg-orange-50 px-4 py-2 text-center text-xs text-stone-700">Guest preview · Changes are temporary. <button className="font-semibold underline" onClick={() => setIsAuthOpen(true)}>Sign in</button></div>}
-          <main className="flex-1 w-full max-w-6xl mx-auto px-3 sm:px-6 py-4 sm:py-6 pb-24 sm:pb-28">
-            {activeTab === 'home' && <HomeDashboard state={state as any} onNavigateTab={setActiveTab} onOpenPricing={() => setIsPricingOpen(true)} onOpenOnboarding={() => setIsOnboardingOpen(true)} onToggleEventRSVP={storeState.toggleEventRSVP} onOpenCreateMeetup={() => setActiveTab('social')} />}
-            {activeTab === 'home' && <LifeAbroadPanel ownerId={authUser?.id} />}
-            {activeTab === 'me' && <section className="mb-4 rounded-2xl border border-stone-200 bg-white p-4"><h2 className="font-semibold">Your data</h2><p className="text-sm text-stone-600 my-2">Export a snapshot of your structured records. Keep the file private.</p><button className="rounded-xl bg-orange-500 px-4 py-2 text-sm font-semibold text-white" onClick={() => exportWorkspace(state)}>Export workspace JSON</button></section>}
-            {activeTab === 'travel' && <TravelTab state={state as any} onAddTrip={handleAddTrip} onDeleteTrip={handleDeleteTrip} onAddSchengenStay={handleAddSchengenStay} onDeleteSchengenStay={handleDeleteSchengenStay} onAddExpense={handleAddExpense} onDeleteExpense={handleDeleteExpense} onUpdateTaxPresence={handleUpdateTaxPresence} onOpenPricing={() => setIsPricingOpen(true)} />}
+          <main id="workspace-content" className="flex-1 w-full max-w-[1440px] mx-auto min-w-0 px-4 sm:px-7 xl:px-10 pt-6 sm:pt-8 pb-28 lg:pb-12">
+            {activeTab === 'home' && <HomeDashboard state={state as any} onOpenCompliance={()=>{setNewTripRequest(0);setTravelStart('visas');setActiveTab('travel');window.scrollTo(0,0);}} onOpenNewTrip={()=>{setTravelStart('trips');setNewTripRequest(n=>n+1);setActiveTab('travel');window.scrollTo(0,0);}} onNavigateTab={navigate} onOpenPricing={() => setIsPricingOpen(true)} onOpenOnboarding={() => setIsOnboardingOpen(true)} onToggleEventRSVP={storeState.toggleEventRSVP} onOpenCreateMeetup={() => setActiveTab('social')} />}
+            {activeTab === 'travel' && <TravelTab key={travelStart+newTripRequest} initialSection={travelStart} initialAddTrip={newTripRequest>0} state={state as any} onAddTrip={handleAddTrip} onDeleteTrip={handleDeleteTrip} onAddSchengenStay={handleAddSchengenStay} onDeleteSchengenStay={handleDeleteSchengenStay} onAddExpense={handleAddExpense} onDeleteExpense={handleDeleteExpense} onUpdateTaxPresence={handleUpdateTaxPresence} onOpenPricing={() => setIsPricingOpen(true)} />}
             {activeTab === 'finance' && <FinanceTab state={state as any} onAddExpense={handleAddExpense} onDeleteExpense={handleDeleteExpense} onAddIncome={handleAddIncome} onDeleteIncome={handleDeleteIncome} onUpdateGoal={handleUpdateGoal} onAddGoal={handleAddGoal} onUpdateTaxBuffer={handleUpdateTaxBuffer} onUpdateMonthlyBudget={handleUpdateMonthlyBudget} onOpenPricing={() => setIsPricingOpen(true)} />}
             {activeTab === 'ai' && <AIConciergeTab state={state as any} onNavigateTab={setActiveTab} onOpenPricing={() => setIsPricingOpen(true)} isPro={state.user?.isPro || false} />}
             {activeTab === 'explore' && <ExploreTab state={state as any} onAddCityToTrip={handleAddCityToTrip} onOpenPricing={() => setIsPricingOpen(true)} isPro={state.user?.isPro || false} />}
             {activeTab === 'social' && <SocialTab state={state as any} onToggleEventRSVP={storeState.toggleEventRSVP} onAddEvent={storeState.addEvent} onSetCity={storeState.setCity} onNavigateTab={setActiveTab} />}
             {activeTab === 'me' && <ProfileTab state={state as any} onUpdateUser={handleUpdateUser} onOpenPricing={() => setIsPricingOpen(true)} onOpenAuth={() => authUser ? setIsOnboardingOpen(true) : setIsAuthOpen(true)} onSignOut={handleSignOut} onAddCountryVisited={code=>{if(authUser) void savePreferences({countriesVisited:[...state.user.countriesVisited,code]}).catch(()=>showToast('Could not save country. Try again.')); else storeState.addCountryVisited(code);}} onViewLanding={() => setViewMode('landing')} />}
           </main>
-          <Navigation activeTab={activeTab} onSelectTab={setActiveTab} />
+          <Navigation activeTab={activeTab} onSelectTab={navigate} />
         </div>
       )}
       

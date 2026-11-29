@@ -1,92 +1,16 @@
 import React from 'react';
-import { Crown, User } from 'lucide-react';
-import { NomadState } from '../../types';
-import { Logo } from '../ui/Logo';
-import { TopSearchBar } from '../../features/explore/TopSearchBar';
-
-interface TopHeaderProps {
-  state: NomadState;
-  onNavigateTab: (tab: 'home' | 'travel' | 'finance' | 'explore' | 'social' | 'me') => void;
-  onOpenPricing: () => void;
-  onOpenAddExpense?: () => void;
+import {User} from 'lucide-react';
+import type {NomadState} from '../../types';
+import {Logo} from '../ui/Logo';
+import {TopSearchBar} from '../../features/explore/TopSearchBar';
+import type {WorkspaceTab} from '../navigation/Navigation';
+interface Props{state:NomadState;onNavigateTab:(tab:WorkspaceTab)=>void;onOpenPricing:()=>void;onOpenAddExpense?:()=>void;activeTab?:WorkspaceTab}
+const labels={home:'Overview',travel:'Travel',finance:'Finance',explore:'Explore',ai:'Intelligence',social:'Community',me:'Account'};
+export function TopHeader({state,onNavigateTab,onOpenPricing,onOpenAddExpense,activeTab='home'}:Props){
+ return <header id="nomados-top-header" className="sticky top-0 z-30 bg-white border-b border-stone-200 px-3 sm:px-6 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3"><div className="max-w-[1440px] mx-auto flex items-center gap-3 sm:gap-6">
+ <button className="lg:hidden shrink-0" aria-label="Go to overview" onClick={()=>onNavigateTab('home')}><Logo size="sm" showBadge={false}/></button>
+ <p className="hidden lg:block font-semibold text-sm text-stone-700">{labels[activeTab]}</p>
+ <div className="flex-1 min-w-0 max-w-lg ml-auto"><TopSearchBar state={state} onNavigateTab={onNavigateTab} onOpenAddExpense={onOpenAddExpense} onOpenPricing={onOpenPricing}/></div>
+ <button id="top-header-profile-btn" onClick={()=>onNavigateTab('me')} aria-label="Open account" className="shrink-0 flex items-center gap-2 rounded-full border border-stone-200 p-1.5 pr-2 sm:pr-3"><span className="grid place-items-center rounded-full bg-orange-50 text-orange-800 w-8 h-8 text-sm font-semibold overflow-hidden">{state.user.avatarUrl?<img src={state.user.avatarUrl} alt="" className="w-full h-full object-cover" referrerPolicy="no-referrer"/>:state.user.name?state.user.name.charAt(0).toUpperCase():<User size={17}/>}</span><span className="hidden sm:inline text-xs text-stone-700 max-w-28 truncate">{state.user.name||'Account'}</span></button>
+ </div></header>;
 }
-
-export const TopHeader: React.FC<TopHeaderProps> = ({
-  state,
-  onNavigateTab,
-  onOpenPricing,
-  onOpenAddExpense,
-}) => {
-  return (
-    <header
-      id="nomados-top-header"
-      className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-stone-200/80 px-3 sm:px-4 py-2 sm:py-2.5 shadow-xs"
-      style={{ paddingTop: 'max(0.5rem, env(safe-area-inset-top, 0px))' }}
-    >
-      <div className="max-w-5xl mx-auto flex items-center justify-between gap-2 sm:gap-4">
-        {/* Left: NomadOS Brand Logo */}
-        <div 
-          onClick={() => onNavigateTab('home')}
-          className="cursor-pointer shrink-0"
-          title="Go to Home"
-        >
-          <Logo size="sm" showBadge={false} />
-        </div>
-
-        {/* Center: Search Bar */}
-        <div className="flex-1 max-w-md mx-auto">
-          <TopSearchBar
-            state={state}
-            onNavigateTab={onNavigateTab}
-            onOpenAddExpense={onOpenAddExpense}
-            onOpenPricing={onOpenPricing}
-          />
-        </div>
-
-        {/* Right: Actions, Device Toggle, Upgrade & Avatar */}
-        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-          {/* Upgrade to Pro Button */}
-          {!state.user.isPro ? (
-            <button
-              id="top-header-upgrade-btn"
-              onClick={onOpenPricing}
-              className="flex items-center gap-1.5 px-3.5 py-1.5 bg-orange-500 hover:bg-orange-600 text-white text-xs font-semibold rounded-full shadow-xs transition-colors cursor-pointer"
-            >
-              <Crown className="w-3.5 h-3.5 text-orange-200" strokeWidth={1.75} />
-              <span className="hidden sm:inline">Upgrade</span>
-            </button>
-          ) : (
-            <span className="flex items-center gap-1 px-2.5 py-1 bg-orange-50 border border-orange-200 text-orange-700 text-[11px] font-semibold rounded-full">
-              <Crown className="w-3 h-3 text-orange-600" strokeWidth={1.75} />
-              <span>PRO</span>
-            </span>
-          )}
-
-          {/* Profile Avatar */}
-          <button
-            id="top-header-profile-btn"
-            onClick={() => onNavigateTab('me')}
-            className="w-8 h-8 rounded-full bg-stone-200 overflow-hidden ring-2 ring-stone-200 hover:ring-orange-500 transition-all shadow-xs shrink-0 cursor-pointer flex items-center justify-center text-stone-500 relative"
-            title="Passport & Settings"
-          >
-            {state.user.avatarUrl && state.user.avatarUrl.trim() !== '' && (
-              <img 
-                src={state.user.avatarUrl} 
-                alt={state.user.name || 'User'} 
-                referrerPolicy="no-referrer"
-                className="w-full h-full object-cover absolute inset-0" 
-                onError={(e) => { e.currentTarget.style.display = 'none'; }}
-              />
-            )}
-            {state.user.name ? (
-              <span className="text-[10px] font-bold text-stone-700">{state.user.name.charAt(0).toUpperCase()}</span>
-            ) : (
-              <User className="w-4 h-4" strokeWidth={2.5} />
-            )}
-          </button>
-        </div>
-      </div>
-    </header>
-  );
-};
-

@@ -30,6 +30,7 @@ import {
   NomadExpense,
   DayItineraryActivity
 } from '../../types';
+import { workspaceMetrics,usd } from '../../utils/workspaceMetrics';
 import { CompliancePanel } from './CompliancePanel';
 import { COUNTRY_OPTIONS,countryCodeFor,localToday,validInterval } from '../../utils/compliance';
 import { SCHENGEN_COUNTRIES } from '../../utils/schengenCalculator';
@@ -48,6 +49,8 @@ import {
 } from '../../data/currencies';
 
 interface TravelTabProps {
+  initialSection?: 'trips'|'visas';
+  initialAddTrip?: boolean;
   state: NomadState;
   onAddTrip: (trip: TripDestination) => void;
   onDeleteTrip: (tripId: string) => void;
@@ -61,6 +64,7 @@ interface TravelTabProps {
 
 export const TravelTab: React.FC<TravelTabProps> = ({
   state,
+  initialSection='trips',initialAddTrip=false,
   onAddTrip,
   onDeleteTrip,
   onAddSchengenStay,
@@ -70,11 +74,11 @@ export const TravelTab: React.FC<TravelTabProps> = ({
   onUpdateTaxPresence,
   onOpenPricing,
 }) => {
-  const [subTab, setSubTab] = useState<'trips' | 'day' | 'visas' | 'expenses' | 'converter' | 'tax'>('trips');
+  const [subTab, setSubTab] = useState<'trips' | 'day' | 'visas' | 'expenses' | 'converter' | 'tax'>(initialSection);
   const [visaSegment, setVisaSegment] = useState<'visas' | 'documents'>('visas');
   const [expenseScope, setExpenseScope] = useState<'All' | 'Trip' | 'Stop'>('Trip');
   
-  const [isAddTripOpen, setIsAddTripOpen] = useState(false);
+  const [isAddTripOpen, setIsAddTripOpen] = useState(initialAddTrip);
   const [isAddExpenseOpen, setIsAddExpenseOpen] = useState(false);
   const [isAddSchengenOpen, setIsAddSchengenOpen] = useState(false);
   const [isAddVisaDocOpen, setIsAddVisaDocOpen] = useState(false);
@@ -181,11 +185,12 @@ export const TravelTab: React.FC<TravelTabProps> = ({
   };
 
   return (
-    <div id="travel-view" className="space-y-6 pb-28 max-w-2xl mx-auto px-4 pt-3">
+    <div id="travel-view" className="space-y-5 max-w-5xl mx-auto">
+      <header className="flex flex-wrap items-end justify-between gap-3"><div><p className="nd-eyebrow">Mobility</p><h1 className="nd-page-title mt-2">Travel</h1><p className="mt-2 text-sm text-stone-600">Manage destinations, stays and important dates.</p></div><button className="nd-primary" onClick={()=>{setTravelError('');setIsAddTripOpen(true);}}><Plus size={18}/> Plan a trip</button></header>
       {/* Subtabs */}
       <div className="flex bg-slate-100 p-1 rounded-xl overflow-x-auto gap-1 no-scrollbar border border-slate-200/80">
         <button
-          onClick={() => setSubTab('trips')}
+          aria-pressed={subTab === 'trips'} onClick={() => setSubTab('trips')}
           className={`flex-1 py-2 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 whitespace-nowrap transition-all ${
             subTab === 'trips' ? 'bg-orange-500 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
           }`}
@@ -195,7 +200,7 @@ export const TravelTab: React.FC<TravelTabProps> = ({
         </button>
 
         <button
-          onClick={() => setSubTab('day')}
+          aria-pressed={subTab === 'day'} onClick={() => setSubTab('day')}
           className={`flex-1 py-2 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 whitespace-nowrap transition-all ${
             subTab === 'day' ? 'bg-orange-500 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
           }`}
@@ -205,7 +210,7 @@ export const TravelTab: React.FC<TravelTabProps> = ({
         </button>
 
         <button
-          onClick={() => setSubTab('visas')}
+          aria-pressed={subTab === 'visas'} onClick={() => setSubTab('visas')}
           className={`flex-1 py-2 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 whitespace-nowrap transition-all ${
             subTab === 'visas' ? 'bg-orange-500 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
           }`}
@@ -215,7 +220,7 @@ export const TravelTab: React.FC<TravelTabProps> = ({
         </button>
 
         <button
-          onClick={() => setSubTab('expenses')}
+          aria-pressed={subTab === 'expenses'} onClick={() => setSubTab('expenses')}
           className={`flex-1 py-2 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 whitespace-nowrap transition-all ${
             subTab === 'expenses' ? 'bg-orange-500 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
           }`}
@@ -225,7 +230,7 @@ export const TravelTab: React.FC<TravelTabProps> = ({
         </button>
 
         <button
-          onClick={() => setSubTab('converter')}
+          aria-pressed={subTab === 'converter'} onClick={() => setSubTab('converter')}
           className={`flex-1 py-2 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 whitespace-nowrap transition-all ${
             subTab === 'converter' ? 'bg-orange-500 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
           }`}
@@ -235,7 +240,7 @@ export const TravelTab: React.FC<TravelTabProps> = ({
         </button>
 
         <button
-          onClick={() => setSubTab('tax')}
+          aria-pressed={subTab === 'tax'} onClick={() => setSubTab('tax')}
           className={`flex-1 py-2 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 whitespace-nowrap transition-all ${
             subTab === 'tax' ? 'bg-orange-500 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
           }`}
@@ -344,55 +349,7 @@ export const TravelTab: React.FC<TravelTabProps> = ({
       {/* ================= 4. EXPENSES VIEW (Screenshot 5) ================= */}
       {subTab === 'expenses' && (
         <div className="space-y-5">
-          {/* Scope Filter matching Screenshot 5 */}
-          <div className="flex items-center justify-between">
-            <div className="flex bg-stone-100 p-1 rounded-xl border border-stone-200/80 text-xs">
-              {(['All', 'Trip', 'Stop'] as const).map((sc) => (
-                <button
-                  key={sc}
-                  onClick={() => setExpenseScope(sc)}
-                  className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
-                    expenseScope === sc ? 'bg-white text-stone-900 shadow-xs font-semibold' : 'text-stone-500 font-normal hover:text-stone-800'
-                  }`}
-                >
-                  {sc}
-                </button>
-              ))}
-            </div>
-
-            <div className="flex items-center gap-1.5 text-xs font-medium text-stone-800 bg-white px-3 py-1.5 rounded-xl border border-stone-200 shadow-xs cursor-pointer">
-              <MapPin className="w-3.5 h-3.5 text-orange-600" strokeWidth={1.75} />
-              <span>Europe Summer Workation</span>
-            </div>
-          </div>
-
-          {/* 4 Stat Cards matching Screenshot 5 */}
-          <div className="grid grid-cols-2 gap-2.5">
-            <div className="bg-white rounded-xl p-4 border border-stone-200/80 shadow-xs space-y-1">
-              <span className="text-[10px] font-semibold text-stone-400 uppercase tracking-wider block">TRIP TOTAL</span>
-              <h4 className="text-xl font-semibold text-stone-900 font-display">€1,890</h4>
-              <span className="text-xs text-stone-400 font-normal">12 expenses</span>
-            </div>
-
-            <div className="bg-white rounded-xl p-4 border border-stone-200/80 shadow-xs space-y-1">
-              <span className="text-[10px] font-semibold text-stone-400 uppercase tracking-wider block">THIS MONTH</span>
-              <h4 className="text-xl font-semibold text-stone-900 font-display">€1,420</h4>
-              <span className="text-xs text-stone-400 font-normal">7 expenses</span>
-            </div>
-
-            <div className="bg-white rounded-xl p-4 border border-stone-200/80 shadow-xs space-y-1">
-              <span className="text-[10px] font-semibold text-stone-400 uppercase tracking-wider block">BUDGET</span>
-              <h4 className="text-xl font-semibold text-emerald-600 font-display">€4,410 left</h4>
-              <span className="text-xs text-stone-400 font-normal">30% used</span>
-            </div>
-
-            <div className="bg-white rounded-xl p-4 border border-stone-200/80 shadow-xs space-y-1">
-              <span className="text-[10px] font-semibold text-stone-400 uppercase tracking-wider block">COUNTRY</span>
-              <h4 className="text-xl font-semibold text-stone-900 font-display">3</h4>
-              <span className="text-xs text-orange-600 font-medium">Top: Accommodation</span>
-            </div>
-          </div>
-
+          <div className="grid sm:grid-cols-3 gap-3">{[{label:'Recorded expenses',value:usd(workspaceMetrics(state).totalSpend)},{label:'This month',value:usd(workspaceMetrics(state).monthSpend)},{label:'Transactions',value:String(state.expenses.length)}].map(item=><div key={item.label} className="nd-card"><p className="nd-metric-label">{item.label}</p><p className="nd-metric">{item.value}</p></div>)}</div><p className="text-xs text-stone-600">Workspace expenses, not allocated to individual trips.</p>
           {/* Recent Expenses List matching Screenshot 5 */}
           <div className="bg-white rounded-xl p-5 border border-stone-200/80 shadow-xs space-y-4">
             <div className="flex items-center justify-between">
@@ -406,6 +363,7 @@ export const TravelTab: React.FC<TravelTabProps> = ({
             </div>
 
             <div className="space-y-3">
+              {!state.expenses.length&&<p className="text-sm text-stone-500 py-4">No expenses recorded yet.</p>}
               {state.expenses.map((exp) => (
                 <div
                   key={exp.id}
@@ -456,7 +414,7 @@ export const TravelTab: React.FC<TravelTabProps> = ({
               </div>
               <div>
                 <h3 className="font-semibold text-stone-900 text-base">Nomad Multi-Currency Converter</h3>
-                <p className="text-xs text-stone-500 font-normal">Live exchange rates across 45+ nomad hubs & 150+ countries</p>
+                <p className="text-xs text-stone-500 font-normal">Reference exchange-rate estimates · verify current rates before converting</p>
               </div>
             </div>
             <span className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-orange-50 border border-orange-200/80 text-[11px] font-medium text-orange-700">
@@ -640,8 +598,8 @@ export const TravelTab: React.FC<TravelTabProps> = ({
                 <Scale className="w-4 h-4" strokeWidth={1.75} />
               </div>
               <div>
-                <h3 className="font-semibold text-stone-900 text-base">183-Day Tax Residency Tracker</h3>
-                <p className="text-xs text-stone-500 font-normal">Ensure compliance and avoid unexpected tax liabilities</p>
+                <h3 className="font-semibold text-stone-900 text-base">Recorded tax presence</h3>
+                <p className="text-xs text-stone-500 font-normal">Day counts are planning information, not a tax residency determination.</p>
               </div>
             </div>
 
@@ -651,9 +609,9 @@ export const TravelTab: React.FC<TravelTabProps> = ({
                   <div className="flex items-center justify-between">
                     <span className="font-semibold text-stone-900 text-sm">{tp.country}</span>
                     <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${
-                      tp.daysSpent > 150 ? 'bg-rose-100 text-rose-800' : 'bg-emerald-100 text-emerald-800'
+                      tp.daysSpent > tp.maxSafeDays ? 'bg-rose-100 text-rose-800' : 'bg-emerald-100 text-emerald-800'
                     }`}>
-                      {tp.daysSpent} / {tp.maxSafeDays || 183} days
+                      {tp.daysSpent} / {tp.maxSafeDays || 1} days
                     </span>
                   </div>
                   <div className="w-full h-2 bg-stone-200 rounded-full overflow-hidden">
@@ -770,6 +728,7 @@ export const TravelTab: React.FC<TravelTabProps> = ({
               </div>
             </div>
 
+            {tripValidation&&<TripValidationPanel validation={tripValidation}/>}
             <div className="flex gap-2 pt-2">
               <button
                 type="button"

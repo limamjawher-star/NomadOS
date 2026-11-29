@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import {workspaceMetrics,usd} from '../../utils/workspaceMetrics';
 import { 
   Wallet, 
   TrendingUp, 
@@ -158,7 +159,7 @@ export const FinanceTab: React.FC<FinanceTabProps> = ({
   const [fundingAmount, setFundingAmount] = useState<number>(250);
 
   // Runway Interactive Simulator State
-  const [customBurnUSD, setCustomBurnUSD] = useState<number>(state.monthlyBudgetUSD || 2800);
+  const [customBurnUSD, setCustomBurnUSD] = useState<number>(state.monthlyBudgetUSD);
   const [selectedCityForRunway, setSelectedCityForRunway] = useState<string>('Bali (Canggu)');
 
   // Form states for Expense
@@ -188,13 +189,14 @@ export const FinanceTab: React.FC<FinanceTabProps> = ({
   // Calculations
   const totalIncomeUSD = state.incomes.reduce((acc, inc) => acc + inc.monthlyAmountUSD, 0);
   const totalExpensesUSD = state.expenses.reduce((acc, exp) => acc + exp.amountUSD, 0);
-  const taxReserveUSD = Math.round(totalIncomeUSD * ((state.taxBufferPercentage || 20) / 100));
+  const taxReserveUSD = Math.round(totalIncomeUSD * ((state.taxBufferPercentage) / 100));
   const netTakeHomeUSD = totalIncomeUSD - taxReserveUSD;
-  const netMonthlySavingsUSD = netTakeHomeUSD - (state.monthlyBudgetUSD || 2800);
+  const netMonthlySavingsUSD = netTakeHomeUSD - (state.monthlyBudgetUSD);
   const savingsRatePercentage = totalIncomeUSD > 0 ? Math.round((netMonthlySavingsUSD / totalIncomeUSD) * 100) : 0;
   
   // Runway calculation
-  const totalSavings = state.savingsTotalUSD || 28400;
+  const totalSavings = state.savingsTotalUSD || 0;
+  const metrics=workspaceMetrics(state);
   const currentRunwayMonths = calculateRunway(totalSavings, customBurnUSD).toFixed(1);
 
   // Handlers
@@ -296,7 +298,7 @@ export const FinanceTab: React.FC<FinanceTabProps> = ({
     : state.expenses.filter((exp) => exp.category === expenseFilter);
 
   return (
-    <div id="finance-planning-view" className="space-y-5 pb-28 max-w-2xl mx-auto px-4 pt-3">
+    <div id="finance-planning-view" className="space-y-5 max-w-5xl mx-auto">
       {/* 1. SECTION TITLE & SUB-NAV TABS */}
       <div className="bg-white rounded-xl p-4 border border-stone-200/80 shadow-xs space-y-4">
         <div className="flex items-center justify-between">
@@ -305,11 +307,11 @@ export const FinanceTab: React.FC<FinanceTabProps> = ({
               <Wallet className="w-5 h-5" strokeWidth={1.75} />
             </div>
             <div>
-              <h1 className="text-lg font-bold text-stone-900 tracking-tight font-display">
-                FINANCIAL RUNWAY
+              <h1 className="nd-page-title">
+                Finance
               </h1>
               <p className="text-xs text-stone-500 font-normal">
-                Income streams, digital nomad budget & runway planner
+                Track spending, income and savings goals.
               </p>
             </div>
           </div>
@@ -319,7 +321,7 @@ export const FinanceTab: React.FC<FinanceTabProps> = ({
             className="px-3.5 py-2 bg-orange-500 hover:bg-orange-600 text-white text-xs font-semibold rounded-xl shadow-xs flex items-center gap-1.5 transition-colors cursor-pointer"
           >
             <Plus className="w-4 h-4" strokeWidth={1.75} />
-            <span className="hidden sm:inline">Log Expense</span>
+            <span className="inline">Log expense</span>
           </button>
         </div>
 
@@ -383,347 +385,14 @@ export const FinanceTab: React.FC<FinanceTabProps> = ({
       {/* =========================================================================
           VIEW 1: OVERVIEW & CASH FLOW PULSE
          ========================================================================= */}
-      {subView === 'overview' && (
-        <div className="space-y-5 animate-in fade-in">
-          {/* High-Resolution Hero Visual: Digital Nomad Financial Command */}
-          <div className="relative rounded-xl overflow-hidden border border-stone-200/80 shadow-xs bg-stone-950">
-            <img 
-              src="https://images.unsplash.com/photo-1551836022-d5d88e9218df?auto=format&fit=crop&w=1200&q=80" 
-              alt="Remote Worker Financial Freedom"
-              className="w-full h-44 sm:h-48 object-cover opacity-80"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-stone-950/90 via-stone-950/40 to-transparent" />
-            
-            <div className="absolute top-3.5 left-3.5 right-3.5 flex items-center justify-between">
-              <span className="px-2.5 py-1 rounded-full bg-emerald-500/20 backdrop-blur-xs border border-emerald-400/30 text-emerald-300 text-[11px] font-medium flex items-center gap-1.5">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-                <span>Financial Freedom Score: 94/100 · Elite Buffer</span>
-              </span>
-
-              <span className="px-2.5 py-1 rounded-full bg-black/40 backdrop-blur-xs border border-white/20 text-white text-[11px] font-medium">
-                {state.currentCity} Hub
-              </span>
-            </div>
-
-            <div className="absolute bottom-3.5 left-3.5 right-3.5 flex items-end justify-between">
-              <div>
-                <span className="text-[10px] uppercase font-semibold text-orange-300 tracking-wider block">
-                  Net Monthly Free Cash Flow
-                </span>
-                <h3 className="text-2xl sm:text-3xl font-bold text-white font-display leading-none mt-1">
-                  +${netMonthlySavingsUSD.toLocaleString()} / mo
-                </h3>
-                <p className="text-xs text-white/80 font-normal mt-1">
-                  Saving <strong className="text-emerald-300 font-semibold">{savingsRatePercentage}%</strong> of income after {state.taxBufferPercentage}% tax reserve
-                </p>
-              </div>
-
-              <button
-                onClick={() => setSubView('planner')}
-                className="px-3.5 py-2 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-semibold text-xs shadow-xs flex items-center gap-1 cursor-pointer transition-colors"
-              >
-                <span>Runway Plan</span>
-                <ChevronRight className="w-3.5 h-3.5" strokeWidth={1.75} />
-              </button>
-            </div>
-          </div>
-
-          {/* 4-Stat Metric Cards */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-            {/* 1. Gross Income */}
-            <div 
-              onClick={() => setSubView('income')}
-              className="bg-white rounded-xl p-4 border border-stone-200/80 shadow-xs cursor-pointer hover:border-stone-300 transition-all flex flex-col justify-between"
-            >
-              <div className="flex items-center justify-between text-[10px] font-semibold uppercase text-stone-400 tracking-wider">
-                <span>Gross Income</span>
-                <ArrowUpRight className="w-3.5 h-3.5 text-emerald-500" strokeWidth={1.75} />
-              </div>
-              <h4 className="text-xl font-bold text-stone-900 font-display mt-1">
-                ${totalIncomeUSD.toLocaleString()}
-              </h4>
-              <p className="text-[10px] text-emerald-600 font-medium">
-                {state.incomes.length} Active Streams
-              </p>
-            </div>
-
-            {/* 2. Monthly Budget Burn */}
-            <div 
-              onClick={() => setSubView('expenses')}
-              className="bg-white rounded-xl p-4 border border-stone-200/80 shadow-xs cursor-pointer hover:border-stone-300 transition-all flex flex-col justify-between"
-            >
-              <div className="flex items-center justify-between text-[10px] font-semibold uppercase text-stone-400 tracking-wider">
-                <span>Monthly Budget</span>
-                <CreditCard className="w-3.5 h-3.5 text-orange-500" strokeWidth={1.75} />
-              </div>
-              <h4 className="text-xl font-bold text-stone-900 font-display mt-1">
-                ${state.monthlyBudgetUSD.toLocaleString()}
-              </h4>
-              <p className="text-[10px] text-stone-500 font-normal">
-                Spent: ${totalExpensesUSD.toLocaleString()}
-              </p>
-            </div>
-
-            {/* 3. Liquid Savings */}
-            <div 
-              onClick={() => setSubView('planner')}
-              className="bg-white rounded-xl p-4 border border-stone-200/80 shadow-xs cursor-pointer hover:border-stone-300 transition-all flex flex-col justify-between"
-            >
-              <div className="flex items-center justify-between text-[10px] font-semibold uppercase text-stone-400 tracking-wider">
-                <span>Liquid Cushion</span>
-                <PiggyBank className="w-3.5 h-3.5 text-orange-500" strokeWidth={1.75} />
-              </div>
-              <h4 className="text-xl font-bold text-stone-900 font-display mt-1">
-                ${totalSavings.toLocaleString()}
-              </h4>
-              <p className="text-[10px] text-stone-500 font-normal">
-                Safe Emergency Fund
-              </p>
-            </div>
-
-            {/* 4. Total Freedom Runway */}
-            <div 
-              onClick={() => setSubView('planner')}
-              className="bg-white rounded-xl p-4 border border-stone-200/80 shadow-xs cursor-pointer hover:border-stone-300 transition-all flex flex-col justify-between"
-            >
-              <div className="flex items-center justify-between text-[10px] font-semibold uppercase text-stone-400 tracking-wider">
-                <span>Nomad Runway</span>
-                <Compass className="w-3.5 h-3.5 text-orange-500" strokeWidth={1.75} />
-              </div>
-              <div className="flex items-center gap-2 mt-1">
-                <h4 className="text-xl font-bold text-stone-900 font-display">
-                  {currentRunwayMonths} Mo
-                </h4>
-                <DataConfidenceBadge status="estimate" />
-              </div>
-              <p className="text-[10px] text-emerald-600 font-medium">
-                @ current burn rate
-              </p>
-            </div>
-          </div>
-
-          {/* Budget vs Actual Spend Gauge */}
-          <div className="bg-white rounded-xl p-4 border border-stone-200/80 shadow-xs space-y-3">
-            <div className="flex items-center justify-between">
-              <div>
-                <h4 className="text-sm font-semibold text-stone-900 font-display">
-                  Monthly Nomad Budget Tracker
-                </h4>
-                <p className="text-xs text-stone-500 font-normal">
-                  ${totalExpensesUSD} spent of ${state.monthlyBudgetUSD} monthly cap
-                </p>
-              </div>
-              <span className="px-2.5 py-1 rounded-full bg-orange-50 text-orange-700 text-xs font-medium border border-orange-200/60">
-                {Math.round((totalExpensesUSD / state.monthlyBudgetUSD) * 100)}% Used
-              </span>
-            </div>
-
-            <div className="w-full bg-stone-100 rounded-full h-2.5 overflow-hidden">
-              <div 
-                className="bg-orange-500 h-full rounded-full transition-all duration-500"
-                style={{ width: `${Math.min(100, Math.round((totalExpensesUSD / state.monthlyBudgetUSD) * 100))}%` }}
-              />
-            </div>
-
-            <div className="flex items-center justify-between text-[11px] text-stone-500 font-normal">
-              <span>Remaining: ${(state.monthlyBudgetUSD - totalExpensesUSD).toLocaleString()} USD</span>
-              <span className="text-emerald-600 font-medium flex items-center gap-1">
-                <Check className="w-3.5 h-3.5 text-emerald-600" strokeWidth={1.75} />
-                <span>On track for budget goals</span>
-              </span>
-            </div>
-          </div>
-
-          {/* Quick Category Breakdown with High-Resolution Photography */}
-          <div className="bg-white rounded-xl p-4 border border-stone-200/80 shadow-xs space-y-3">
-            <div className="flex items-center justify-between">
-              <h4 className="text-sm font-semibold text-stone-900 font-display flex items-center gap-1.5">
-                <Layers className="w-4 h-4 text-orange-500" strokeWidth={1.75} />
-                <span>Major Nomad Expense Allocations</span>
-              </h4>
-              <button
-                onClick={() => setSubView('expenses')}
-                className="text-xs font-semibold text-orange-600 hover:text-orange-700 cursor-pointer"
-              >
-                View Details
-              </button>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-              {/* Accommodation */}
-              <div 
-                onClick={() => {
-                  setExpenseFilter('Accommodation');
-                  setSubView('expenses');
-                }}
-                className="group relative rounded-xl overflow-hidden border border-stone-200 shadow-xs cursor-pointer h-28"
-              >
-                <img 
-                  src="https://images.unsplash.com/photo-1540555700478-4be289fbecef?auto=format&fit=crop&w=600&q=80" 
-                  alt="Coliving & Villa"
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-stone-950 via-stone-950/40 to-transparent" />
-                <div className="absolute bottom-2.5 left-2.5 right-2.5 text-white">
-                  <span className="text-[10px] font-semibold text-orange-300 uppercase tracking-wider block">Housing</span>
-                  <h5 className="text-xs font-semibold leading-tight">Villas & Coliving</h5>
-                  <span className="text-[11px] font-bold text-white mt-0.5 block font-display">$950/mo</span>
-                </div>
-              </div>
-
-              {/* Coworking & Tech */}
-              <div 
-                onClick={() => {
-                  setExpenseFilter('Coworking & Cafes');
-                  setSubView('expenses');
-                }}
-                className="group relative rounded-xl overflow-hidden border border-stone-200 shadow-xs cursor-pointer h-28"
-              >
-                <img 
-                  src="https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=600&q=80" 
-                  alt="Coworking space"
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-stone-950 via-stone-950/40 to-transparent" />
-                <div className="absolute bottom-2.5 left-2.5 right-2.5 text-white">
-                  <span className="text-[10px] font-semibold text-amber-300 uppercase tracking-wider block">Workspaces</span>
-                  <h5 className="text-xs font-semibold leading-tight">Coworking & Cafes</h5>
-                  <span className="text-[11px] font-bold text-white mt-0.5 block font-display">$185/mo</span>
-                </div>
-              </div>
-
-              {/* Flights & Visas */}
-              <div 
-                onClick={() => {
-                  setExpenseFilter('Flights & Transit');
-                  setSubView('expenses');
-                }}
-                className="group relative rounded-xl overflow-hidden border border-stone-200 shadow-xs cursor-pointer h-28"
-              >
-                <img 
-                  src="https://images.unsplash.com/photo-1436491865332-7a61a109cc05?auto=format&fit=crop&w=600&q=80" 
-                  alt="Flights & Relocations"
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-stone-950 via-stone-950/40 to-transparent" />
-                <div className="absolute bottom-2.5 left-2.5 right-2.5 text-white">
-                  <span className="text-[10px] font-semibold text-emerald-300 uppercase tracking-wider block">Transit</span>
-                  <h5 className="text-xs font-semibold leading-tight">Flights & Scooters</h5>
-                  <span className="text-[11px] font-bold text-white mt-0.5 block font-display">$915/mo</span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Multi-Currency Nomad Wallet & Bank FX Markup Savings */}
-          <div className="bg-white rounded-xl p-5 border border-stone-200/80 shadow-xs space-y-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-xl bg-orange-50 text-orange-600 flex items-center justify-center font-semibold">
-                  <Wallet className="w-4 h-4" strokeWidth={1.75} />
-                </div>
-                <div>
-                  <h4 className="text-sm font-semibold text-stone-900 leading-tight">
-                    Multi-Currency Nomad Wallet & FX Savings
-                  </h4>
-                  <p className="text-[11px] text-stone-500 font-normal">
-                    Real-time balances across current active nomad currencies
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-medium border border-emerald-200">
-                <TrendingUp className="w-3.5 h-3.5" strokeWidth={1.75} />
-                <span>Saved $384 vs Bank FX Fees</span>
-              </div>
-            </div>
-
-            {/* Currency Wallets Grid */}
-            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
-              {[
-                { code: 'USD', name: 'US Dollar', symbol: '$', balance: '18,450', flag: '🇺🇸', inUSD: 18450 },
-                { code: 'EUR', name: 'Euro', symbol: '€', balance: '4,280', flag: '🇪🇺', inUSD: 4622 },
-                { code: 'THB', name: 'Thai Baht', symbol: '฿', balance: '65,000', flag: '🇹🇭', inUSD: 1780 },
-                { code: 'IDR', name: 'Indonesian Rupiah', symbol: 'Rp', balance: '16.5M', flag: '🇮🇩', inUSD: 1045 },
-                { code: 'GBP', name: 'British Pound', symbol: '£', balance: '1,950', flag: '🇬🇧', inUSD: 2496 },
-              ].map((wallet) => (
-                <div
-                  key={wallet.code}
-                  className="p-3 rounded-xl bg-stone-50 border border-stone-200/80 hover:bg-orange-50/50 hover:border-orange-200 transition-colors"
-                >
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="text-base">{wallet.flag}</span>
-                    <span className="font-semibold text-stone-700 text-[11px]">{wallet.code}</span>
-                  </div>
-                  <div className="mt-1.5">
-                    <span className="text-xs font-bold text-stone-900 block font-display">
-                      {wallet.symbol}{wallet.balance}
-                    </span>
-                    <span className="text-[10px] text-stone-500 block font-normal">
-                      ≈ ${wallet.inUSD.toLocaleString()} USD
-                    </span>
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            {/* Bank FX Fee Shield Callout */}
-            <div className="p-3.5 bg-gradient-to-r from-emerald-50 to-teal-50 rounded-xl border border-emerald-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
-              <div className="space-y-0.5">
-                <span className="font-semibold text-emerald-950 flex items-center gap-1.5">
-                  <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" strokeWidth={1.75} />
-                  <span>Hidden Bank Foreign Transaction Fee Protection</span>
-                </span>
-                <p className="text-[11px] text-emerald-800 font-normal">
-                  Traditional credit cards charge a 3.5% foreign transaction fee + 2% ATM spread. By tracking and transacting in native currencies, you avoid unnecessary fees.
-                </p>
-              </div>
-              <div className="shrink-0 text-right">
-                <span className="text-[10px] text-emerald-700 uppercase font-medium block">Estimated Annual Savings</span>
-                <span className="text-base font-bold text-emerald-700 font-display">+$580 / year</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* =========================================================================
-          VIEW 2: INCOME STREAMS & REMOTE EARNINGS
-         ========================================================================= */}
+      {subView==='overview'&&<div className="space-y-5">
+       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3"><div className="nd-card"><p className="nd-metric-label">Monthly income</p><p className="nd-metric">{usd(metrics.income)}</p><p className="text-xs text-stone-600">{state.incomes.length} recorded income streams</p><button className="nd-link mt-3" onClick={()=>setSubView('income')}>Manage income <ChevronRight size={15}/></button></div><div className="nd-card"><p className="nd-metric-label">Spending this month</p><p className="nd-metric">{usd(metrics.monthSpend)}</p><p className="text-xs text-stone-600">From recorded expenses</p><button className="nd-link mt-3" onClick={()=>setSubView('expenses')}>View expenses <ChevronRight size={15}/></button></div><div className="nd-card"><p className="nd-metric-label">Projected monthly balance</p><p className="nd-metric">{state.incomes.length?usd(metrics.projected):'—'}</p><p className="text-xs text-stone-600">Income minus budget and selected reserve</p></div></div>
+       <div className="grid md:grid-cols-2 gap-4"><section className="nd-card space-y-4"><div className="nd-section-head"><h2>Monthly budget</h2><button className="nd-link" onClick={()=>setSubView('planner')}>Plan <ChevronRight size={15}/></button></div><div className="flex justify-between text-sm"><span>{usd(metrics.monthSpend)} spent</span><strong>{usd(metrics.budget)} budget</strong></div><div className="nd-progress"><div style={{width:metrics.budget?Math.min(100,metrics.monthSpend/metrics.budget*100)+'%':'0%'}}/></div><p className="text-sm text-stone-600">{metrics.remaining>=0?usd(metrics.remaining)+' remaining':usd(-metrics.remaining)+' above budget'}</p><p className="text-xs text-stone-500">Budget and tax reserve are planning preferences, not bank balances.</p></section><section className="nd-card"><div className="nd-section-head"><h2>Spending by category</h2><button className="nd-link" onClick={()=>setSubView('expenses')}>All expenses</button></div>{metrics.categoryTotals.length?metrics.categoryTotals.map(([category,amount])=><div key={category} className="mt-3"><div className="flex justify-between gap-2 text-xs mb-1"><span>{category}</span><strong>{usd(amount)}</strong></div><div className="nd-progress"><div style={{width:metrics.monthSpend?Math.max(0,Math.min(100,amount/metrics.monthSpend*100))+'%':'0%'}}/></div></div>):<div className="nd-empty"><Wallet size={26}/><h3>No spending recorded</h3><p>Log your first expense to see a breakdown.</p><button className="nd-secondary" onClick={()=>setIsAddExpenseOpen(true)}>Log expense</button></div>}</section></div>
+       <section className="nd-card"><div className="nd-section-head"><h2>Savings goals</h2><button className="nd-link" onClick={()=>setSubView('planner')}>View planner <ChevronRight size={15}/></button></div>{state.financialGoals.length?state.financialGoals.map(g=><div key={g.id} className="py-3 border-t border-stone-100"><div className="flex justify-between text-sm gap-2"><strong>{g.title}</strong><span>{usd(g.currentUSD)} / {usd(g.targetUSD)}</span></div><div className="nd-progress mt-2"><div style={{width:g.targetUSD>0?Math.min(100,g.currentUSD/g.targetUSD*100)+'%':'0%'}}/></div></div>):<div className="nd-empty"><Target size={26}/><h3>No savings goals yet</h3><p>Set aside money for your next move.</p><button className="nd-secondary" onClick={()=>setIsAddGoalOpen(true)}>Create a goal</button></div>}</section>
+      </div>}
       {subView === 'income' && (
         <div className="space-y-5 animate-in fade-in">
-          {/* Income Header Visual */}
-          <div className="relative rounded-xl overflow-hidden border border-stone-200/80 shadow-xs bg-stone-950">
-            <img 
-              src="https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=1200&q=80" 
-              alt="Remote Software Engineering & SaaS Income"
-              className="w-full h-36 object-cover opacity-80"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-stone-950 via-stone-950/50 to-transparent" />
-            
-            <div className="absolute bottom-3.5 left-3.5 right-3.5 flex items-end justify-between">
-              <div>
-                <span className="text-[10px] uppercase font-semibold text-orange-300 tracking-wider block">
-                  Total Monthly Inflow
-                </span>
-                <h3 className="text-2xl font-bold text-white font-display leading-tight">
-                  ${totalIncomeUSD.toLocaleString()} USD / mo
-                </h3>
-                <p className="text-xs text-white/80 font-normal">
-                  {state.incomes.length} diversified location-independent income streams
-                </p>
-              </div>
-
-              <button
-                onClick={() => setIsAddIncomeOpen(true)}
-                className="px-3.5 py-2 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-semibold text-xs shadow-xs flex items-center gap-1.5 transition-colors cursor-pointer"
-              >
-                <Plus className="w-4 h-4" strokeWidth={1.75} />
-                <span>Add Stream</span>
-              </button>
-            </div>
-          </div>
-
+          <section className="nd-card flex flex-wrap justify-between items-center gap-4"><div><p className="nd-metric-label">Monthly income</p><p className="nd-metric">{usd(totalIncomeUSD)}</p><p className="text-xs text-stone-600">{state.incomes.length} recorded streams</p></div><button className="nd-primary" onClick={()=>setIsAddIncomeOpen(true)}><Plus size={17}/> Add income</button></section>
           {/* Tax Buffer Allocation Card */}
           <div className="bg-white rounded-xl p-4 border border-stone-200/80 shadow-xs space-y-2.5">
             <div className="flex items-center justify-between">
@@ -748,7 +417,7 @@ export const FinanceTab: React.FC<FinanceTabProps> = ({
                 min="0"
                 max="35"
                 step="5"
-                value={state.taxBufferPercentage || 20}
+                value={state.taxBufferPercentage}
                 onChange={(e) => onUpdateTaxBuffer(parseInt(e.target.value))}
                 className="w-full accent-orange-500 h-2 bg-stone-100 rounded-lg cursor-pointer"
               />
@@ -829,7 +498,7 @@ export const FinanceTab: React.FC<FinanceTabProps> = ({
                   ${totalExpensesUSD.toLocaleString()} USD Total
                 </h3>
                 <p className="text-xs text-white/80 font-normal">
-                  {state.expenses.length} verified transactions across coliving, flights, coworking & visas
+                  {state.expenses.length} recorded transactions across coliving, flights, coworking & visas
                 </p>
               </div>
 
@@ -956,52 +625,7 @@ export const FinanceTab: React.FC<FinanceTabProps> = ({
          ========================================================================= */}
       {subView === 'planner' && (
         <div className="space-y-5 animate-in fade-in">
-          {/* Planner Visual Header */}
-          <div className="relative rounded-xl overflow-hidden border border-stone-200/80 shadow-xs bg-stone-950">
-            <img 
-              src="https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1200&q=80" 
-              alt="Nomad Freedom & Runway Planning"
-              className="w-full h-44 sm:h-48 object-cover opacity-80"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-stone-950 via-stone-950/60 to-transparent" />
-            
-            <div className="absolute top-3.5 left-3.5 right-3.5 flex items-center justify-between">
-              <span className="px-2.5 py-1 rounded-full bg-orange-500/30 backdrop-blur-xs border border-orange-400/50 text-orange-200 text-[11px] font-semibold flex items-center gap-1.5">
-                <Compass className="w-3.5 h-3.5" strokeWidth={1.75} />
-                <span>Nomad Freedom & Runway Engine</span>
-              </span>
-
-              <span className="px-2.5 py-1 rounded-full bg-black/40 backdrop-blur-xs border border-white/20 text-white text-[11px] font-medium">
-                Total Savings: ${totalSavings.toLocaleString()} USD
-              </span>
-            </div>
-
-            <div className="absolute bottom-3.5 left-3.5 right-3.5 flex items-end justify-between">
-              <div>
-                <span className="text-[10px] uppercase font-semibold text-orange-300 tracking-wider block">
-                  Simulated Freedom Runway
-                </span>
-                <div className="flex items-center gap-2">
-                  <h3 className="text-3xl font-bold text-white font-display leading-tight">
-                    {currentRunwayMonths} Months of Freedom
-                  </h3>
-                  <DataConfidenceBadge status="estimate" />
-                </div>
-                <p className="text-xs text-white/85 font-normal">
-                  Zero client work needed with ${customBurnUSD}/mo spending cushion
-                </p>
-              </div>
-
-              <button
-                onClick={() => setIsAddGoalOpen(true)}
-                className="px-3.5 py-2 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-semibold text-xs shadow-xs flex items-center gap-1 cursor-pointer transition-colors"
-              >
-                <Plus className="w-3.5 h-3.5" strokeWidth={1.75} />
-                <span>New Goal</span>
-              </button>
-            </div>
-          </div>
-
+          <section className="nd-card flex flex-wrap justify-between items-center gap-4"><div><p className="nd-metric-label">Estimated runway</p><p className="nd-metric">{currentRunwayMonths} months</p><p className="text-xs text-stone-600">Based on recorded savings and simulated monthly spending.</p></div><button className="nd-primary" onClick={()=>setIsAddGoalOpen(true)}><Plus size={17}/> New goal</button></section>
           {/* Interactive Runway Burn Simulator Slider */}
           <div className="bg-white rounded-xl p-4 border border-stone-200/80 shadow-xs space-y-3">
             <div className="flex items-center justify-between">
