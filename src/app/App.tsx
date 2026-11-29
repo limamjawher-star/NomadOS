@@ -20,6 +20,7 @@ import { useAuth } from '../features/auth/AuthContext';
 import { safePreferences } from '../features/auth/profilePreferences';
 import { RecoveryScreen } from '../features/auth/RecoveryScreen';
 import {MfaChallenge} from '../features/auth/MfaChallenge';
+import {AccountHelp} from '../features/account/AccountHelp';
 import {AccountSecurity} from '../features/auth/AccountSecurity';
 import { AccountSetup } from '../features/auth/AccountSetup';
 import { AppServices } from '../services/appServices';
@@ -232,6 +233,7 @@ function Workspace() {
             {activeTab === 'me' && <div className="max-w-4xl mx-auto mb-4"><InstallPanel/></div>}
             {activeTab === 'me' && authUser && <AccountSecurity/>}
             {activeTab === 'me' && authUser && <BillingPanel controller={billing} onPricing={()=>setIsPricingOpen(true)}/>}
+            {activeTab === 'me' && <AccountHelp key={authUser?.id||'guest'}/>}
             {activeTab === 'me' && <ProfileTab state={state as any} onUpdateUser={handleUpdateUser} onOpenPricing={() => setIsPricingOpen(true)} onOpenAuth={() => authUser ? setIsOnboardingOpen(true) : setIsAuthOpen(true)} onSignOut={handleSignOut} onAddCountryVisited={code=>{if(authUser) void savePreferences({countriesVisited:[...state.user.countriesVisited,code]}).catch(()=>showToast('Could not save country. Try again.')); else storeState.addCountryVisited(code);}} onViewLanding={() => setViewMode('landing')} />}
             </Suspense></PageBoundary>
             {(visited.life||activeTab==='life')&&<div hidden={activeTab!=='life'}><PageBoundary><Suspense fallback={<PageLoading/>}><RelocationWorkspace ownerId={authUser?.id} onSignIn={()=>setIsAuthOpen(true)}/></Suspense></PageBoundary></div>}

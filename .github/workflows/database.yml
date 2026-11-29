@@ -65,6 +65,10 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f supabase/bootstrap/mfa_protection.sql
       - name: Verify MFA policy isolation
         run: psql -v ON_ERROR_STOP=1 -f supabase/tests/mfa_protection.sql
+      - name: Apply commercial operations schema
+        run: psql -v ON_ERROR_STOP=1 -f supabase/bootstrap/commercial_operations.sql
+      - name: Verify billing event receipts and admin metrics
+        run: psql -v ON_ERROR_STOP=1 -f supabase/tests/commercial_operations.sql
       - name: Verify existing-schema refusal
         run: |
           if psql -v ON_ERROR_STOP=1 -f supabase/bootstrap/canonical.sql > /tmp/bootstrap.log 2>&1; then
