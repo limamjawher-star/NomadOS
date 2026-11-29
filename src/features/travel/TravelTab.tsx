@@ -51,6 +51,7 @@ import {
 interface TravelTabProps {
   initialSection?: 'trips'|'visas';
   initialAddTrip?: boolean;
+  onOpenReminders:()=>void;
   state: NomadState;
   onAddTrip: (trip: TripDestination) => void;
   onDeleteTrip: (tripId: string) => void;
@@ -64,7 +65,7 @@ interface TravelTabProps {
 
 export const TravelTab: React.FC<TravelTabProps> = ({
   state,
-  initialSection='trips',initialAddTrip=false,
+  initialSection='trips',initialAddTrip=false,onOpenReminders,
   onAddTrip,
   onDeleteTrip,
   onAddSchengenStay,
@@ -342,7 +343,7 @@ export const TravelTab: React.FC<TravelTabProps> = ({
       {/* ================= 3. VISAS & DOCS VIEW (Screenshot 2) ================= */}
       {subTab === 'visas' && (
         <div className="space-y-5">
-          <CompliancePanel state={state} onLogStay={()=>{setTravelError('');setIsAddSchengenOpen(true);}} onDeleteStay={onDeleteSchengenStay}/>
+          <CompliancePanel onOpenReminders={onOpenReminders} state={state} onLogStay={()=>{setTravelError('');setIsAddSchengenOpen(true);}} onDeleteStay={onDeleteSchengenStay}/>
         </div>
       )}
 

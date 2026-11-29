@@ -29,3 +29,12 @@ export function canPull(current: Snapshot | undefined, incoming: Snapshot, userI
   if (!owned(current,userId) || current.sync_status!=='synced') return false;
   return Date.parse(incoming.updated_at)>=Date.parse(current.updated_at);
 }
+
+// Compare exact server timestamp, never a device wall clock. Older queued edits without a base need review.
+export function baseVersion(row:SyncRecord){return row.sync_status==='synced'?row.updated_at:row.base_updated_at;}
+export function canPushUpdate(sent:Snapshot,remote:Snapshot,userId:string){
+ return owned(sent,userId)&&owned(remote,userId)&&sent.id===remote.id&&sent.sync_status!=='pending_insert'&&!!sent.base_updated_at&&sent.base_updated_at===remote.updated_at&&!remote.deleted_at;
+}
+export function afterAcknowledgedEdit(current:Snapshot,remote:Snapshot){
+ return {...current,created_at:remote.created_at,base_updated_at:remote.updated_at,sync_status:current.deleted_at?'pending_delete':'pending_update'} as Snapshot;
+}

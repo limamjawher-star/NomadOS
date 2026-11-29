@@ -1,3 +1,4 @@
+import {baseVersion} from './syncPolicy';
 import { db } from '../lib/db';
 import { v4 as uuidv4 } from 'uuid';
 import { TripDestination, NomadExpense, SchengenStay, NomadIncomeStream, NomadFinancialGoal, TaxPresence } from '../types';
@@ -27,9 +28,10 @@ export class AppServices {
   }
 
   static async deleteTrip(userId: string, id: string) {
-    const row = await db.trips.get(id);
-    if (!row || row.user_id !== userId) throw new Error('Record not found');
-    await db.trips.update(id, { deleted_at: new Date().toISOString(), updated_at: new Date().toISOString(), sync_status: 'pending_delete' });
+    await db.transaction('rw',db.trips,async()=>{
+      const row=await db.trips.get(id);if(!row||row.user_id!==userId)throw Error('Record not found');
+      await db.trips.update(id,{base_updated_at:baseVersion(row),deleted_at:new Date().toISOString(),updated_at:new Date().toISOString(),sync_status:row.sync_status==='pending_insert'?'pending_insert':'pending_delete'});
+    });
   }
 
   // EXPENSES
@@ -54,9 +56,10 @@ export class AppServices {
   }
 
   static async deleteExpense(userId: string, id: string) {
-    const row = await db.expenses.get(id);
-    if (!row || row.user_id !== userId) throw new Error('Record not found');
-    await db.expenses.update(id, { deleted_at: new Date().toISOString(), updated_at: new Date().toISOString(), sync_status: 'pending_delete' });
+    await db.transaction('rw',db.expenses,async()=>{
+      const row=await db.expenses.get(id);if(!row||row.user_id!==userId)throw Error('Record not found');
+      await db.expenses.update(id,{base_updated_at:baseVersion(row),deleted_at:new Date().toISOString(),updated_at:new Date().toISOString(),sync_status:row.sync_status==='pending_insert'?'pending_insert':'pending_delete'});
+    });
   }
 
   // SCHENGEN
@@ -77,9 +80,10 @@ export class AppServices {
   }
 
   static async deleteSchengenStay(userId: string, id: string) {
-    const row = await db.schengenStays.get(id);
-    if (!row || row.user_id !== userId) throw new Error('Record not found');
-    await db.schengenStays.update(id, { deleted_at: new Date().toISOString(), updated_at: new Date().toISOString(), sync_status: 'pending_delete' });
+    await db.transaction('rw',db.schengenStays,async()=>{
+      const row=await db.schengenStays.get(id);if(!row||row.user_id!==userId)throw Error('Record not found');
+      await db.schengenStays.update(id,{base_updated_at:baseVersion(row),deleted_at:new Date().toISOString(),updated_at:new Date().toISOString(),sync_status:row.sync_status==='pending_insert'?'pending_insert':'pending_delete'});
+    });
   }
 
   // INCOMES
@@ -103,17 +107,20 @@ export class AppServices {
   }
 
   static async deleteIncome(userId: string, id: string) {
-    const row = await db.income.get(id);
-    if (!row || row.user_id !== userId) throw new Error('Record not found');
-    await db.income.update(id, { deleted_at: new Date().toISOString(), updated_at: new Date().toISOString(), sync_status: 'pending_delete' });
+    await db.transaction('rw',db.income,async()=>{
+      const row=await db.income.get(id);if(!row||row.user_id!==userId)throw Error('Record not found');
+      await db.income.update(id,{base_updated_at:baseVersion(row),deleted_at:new Date().toISOString(),updated_at:new Date().toISOString(),sync_status:row.sync_status==='pending_insert'?'pending_insert':'pending_delete'});
+    });
   }
 
   // TAX PRESENCE
   static async updateTaxPresence(userId: string, tp: TaxPresence) {
+     await db.transaction('rw',db.taxPresence,async()=>{
      const existing = await db.taxPresence.get(tp.id);
      if (existing) {
          if (existing.user_id !== userId) throw new Error('Record not found');
          await db.taxPresence.update(tp.id, {
+             base_updated_at:baseVersion(existing),
              days_spent: tp.daysSpent,
              tax_residency_risk: tp.taxResidencyRisk,
              updated_at: new Date().toISOString(),
@@ -137,6 +144,7 @@ export class AppServices {
             deleted_at: null
          });
      }
+     });
   }
 
   // GOALS
@@ -158,12 +166,15 @@ export class AppServices {
   }
 
   static async updateGoal(userId: string, id: string, newAmount: number) {
+     await db.transaction('rw',db.goals,async()=>{
      const row = await db.goals.get(id);
      if (!row || row.user_id !== userId) throw new Error('Record not found');
      await db.goals.update(id, {
+         base_updated_at:baseVersion(row),
          current_usd: newAmount,
          updated_at: new Date().toISOString(),
          sync_status: row.sync_status === 'pending_insert' ? 'pending_insert' : 'pending_update'
+     });
      });
   }
 }
