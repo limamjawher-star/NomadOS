@@ -1,4 +1,8 @@
 import React, { useState } from 'react';
+import {FinancePlanningPanel} from './FinancePlanningPanel';
+import type {FinanceController} from './useFinanceSettings';
+import {convertedAmount} from './financePlanning';
+import {localToday} from '../../utils/compliance';
 import {workspaceMetrics,usd} from '../../utils/workspaceMetrics';
 import { 
   Wallet, 
@@ -48,6 +52,7 @@ import { CurrencyService } from '../../services/currency/currencyService';
 import { DataConfidenceBadge } from '../../components/ui/DataConfidenceBadge';
 
 interface FinanceTabProps {
+  financeController:FinanceController;
   state: NomadState;
   onAddExpense: (expense: NomadExpense) => void;
   onDeleteExpense: (id: string) => void;
@@ -138,6 +143,7 @@ const NOMAD_RUNWAY_DESTINATIONS: NomadCostEstimate[] = [
 
 export const FinanceTab: React.FC<FinanceTabProps> = ({
   state,
+  financeController,
   onAddExpense,
   onDeleteExpense,
   onAddIncome,
@@ -166,6 +172,9 @@ export const FinanceTab: React.FC<FinanceTabProps> = ({
   const [expDescription, setExpDescription] = useState('');
   const [expAmount, setExpAmount] = useState('');
   const [expCurrency, setExpCurrency] = useState('USD');
+  const [expRate,setExpRate]=useState('');
+  const [expDate,setExpDate]=useState(localToday);
+  const [formError,setFormError]=useState('');
   const [expCategory, setExpCategory] = useState<NomadExpense['category']>('Accommodation');
   const [expDeductible, setExpDeductible] = useState(false);
   const [expNotes, setExpNotes] = useState('');
@@ -175,6 +184,7 @@ export const FinanceTab: React.FC<FinanceTabProps> = ({
   const [incType, setIncType] = useState<NomadIncomeStream['type']>('salary');
   const [incAmount, setIncAmount] = useState('');
   const [incCurrency, setIncCurrency] = useState('USD');
+  const [incRate,setIncRate]=useState('');
   const [incCountry, setIncCountry] = useState('United States');
   const [incTaxable, setIncTaxable] = useState(true);
   const [incNotes, setIncNotes] = useState('');
@@ -197,7 +207,7 @@ export const FinanceTab: React.FC<FinanceTabProps> = ({
   // Runway calculation
   const totalSavings = state.savingsTotalUSD || 0;
   const metrics=workspaceMetrics(state);
-  const currentRunwayMonths = calculateRunway(totalSavings, customBurnUSD).toFixed(1);
+  const currentRunwayMonths = customBurnUSD>0?calculateRunway(totalSavings, customBurnUSD).toFixed(1):'—';
 
   // Handlers
   const handleSaveExpense = (e: React.FormEvent) => {
@@ -205,8 +215,9 @@ export const FinanceTab: React.FC<FinanceTabProps> = ({
     if (!expDescription || !expAmount) return;
 
     const parsedAmount = parseFloat(expAmount);
-    const curr = getCurrency(expCurrency);
-    const amountUSD = Math.round(parsedAmount * curr.rateInUSD);
+    const amountUSD = convertedAmount(parsedAmount,expCurrency,expCurrency==='USD'?1:Number(expRate));
+    if(amountUSD===null||!expDate){setFormError('Enter a positive amount, valid date and USD per currency unit.');return;}
+    setFormError('');
 
     const newExpense: NomadExpense = {
       id: `exp-${Date.now()}`,
@@ -216,7 +227,7 @@ export const FinanceTab: React.FC<FinanceTabProps> = ({
       amountUSD,
       category: expCategory,
       isDeductible: expDeductible,
-      date: new Date().toISOString().split('T')[0],
+      date: expDate,
       notes: expNotes,
     };
 
@@ -232,9 +243,9 @@ export const FinanceTab: React.FC<FinanceTabProps> = ({
     if (!incSource || !incAmount) return;
 
     const parsedAmount = parseFloat(incAmount);
-    let amountUSD = parsedAmount;
-    if (incCurrency === 'EUR') amountUSD = Math.round(parsedAmount * 1.08);
-    if (incCurrency === 'GBP') amountUSD = Math.round(parsedAmount * 1.28);
+    const amountUSD=convertedAmount(parsedAmount,incCurrency,incCurrency==='USD'?1:Number(incRate));
+    if(amountUSD===null){setFormError('Enter a positive amount and USD per currency unit.');return;}
+    setFormError('');
 
     const newIncome: NomadIncomeStream = {
       id: `inc-${Date.now()}`,
@@ -385,7 +396,7 @@ export const FinanceTab: React.FC<FinanceTabProps> = ({
       {/* =========================================================================
           VIEW 1: OVERVIEW & CASH FLOW PULSE
          ========================================================================= */}
-      {subView==='overview'&&<div className="space-y-5">
+      {subView==='overview'&&<div className="space-y-5"><FinancePlanningPanel state={state} controller={financeController}/>
        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3"><div className="nd-card"><p className="nd-metric-label">Monthly income</p><p className="nd-metric">{usd(metrics.income)}</p><p className="text-xs text-stone-600">{state.incomes.length} recorded income streams</p><button className="nd-link mt-3" onClick={()=>setSubView('income')}>Manage income <ChevronRight size={15}/></button></div><div className="nd-card"><p className="nd-metric-label">Spending this month</p><p className="nd-metric">{usd(metrics.monthSpend)}</p><p className="text-xs text-stone-600">From recorded expenses</p><button className="nd-link mt-3" onClick={()=>setSubView('expenses')}>View expenses <ChevronRight size={15}/></button></div><div className="nd-card"><p className="nd-metric-label">Projected monthly balance</p><p className="nd-metric">{state.incomes.length?usd(metrics.projected):'—'}</p><p className="text-xs text-stone-600">Income minus budget and selected reserve</p></div></div>
        <div className="grid md:grid-cols-2 gap-4"><section className="nd-card space-y-4"><div className="nd-section-head"><h2>Monthly budget</h2><button className="nd-link" onClick={()=>setSubView('planner')}>Plan <ChevronRight size={15}/></button></div><div className="flex justify-between text-sm"><span>{usd(metrics.monthSpend)} spent</span><strong>{usd(metrics.budget)} budget</strong></div><div className="nd-progress"><div style={{width:metrics.budget?Math.min(100,metrics.monthSpend/metrics.budget*100)+'%':'0%'}}/></div><p className="text-sm text-stone-600">{metrics.remaining>=0?usd(metrics.remaining)+' remaining':usd(-metrics.remaining)+' above budget'}</p><p className="text-xs text-stone-500">Budget and tax reserve are planning preferences, not bank balances.</p></section><section className="nd-card"><div className="nd-section-head"><h2>Spending by category</h2><button className="nd-link" onClick={()=>setSubView('expenses')}>All expenses</button></div>{metrics.categoryTotals.length?metrics.categoryTotals.map(([category,amount])=><div key={category} className="mt-3"><div className="flex justify-between gap-2 text-xs mb-1"><span>{category}</span><strong>{usd(amount)}</strong></div><div className="nd-progress"><div style={{width:metrics.monthSpend?Math.max(0,Math.min(100,amount/metrics.monthSpend*100))+'%':'0%'}}/></div></div>):<div className="nd-empty"><Wallet size={26}/><h3>No spending recorded</h3><p>Log your first expense to see a breakdown.</p><button className="nd-secondary" onClick={()=>setIsAddExpenseOpen(true)}>Log expense</button></div>}</section></div>
        <section className="nd-card"><div className="nd-section-head"><h2>Savings goals</h2><button className="nd-link" onClick={()=>setSubView('planner')}>View planner <ChevronRight size={15}/></button></div>{state.financialGoals.length?state.financialGoals.map(g=><div key={g.id} className="py-3 border-t border-stone-100"><div className="flex justify-between text-sm gap-2"><strong>{g.title}</strong><span>{usd(g.currentUSD)} / {usd(g.targetUSD)}</span></div><div className="nd-progress mt-2"><div style={{width:g.targetUSD>0?Math.min(100,g.currentUSD/g.targetUSD*100)+'%':'0%'}}/></div></div>):<div className="nd-empty"><Target size={26}/><h3>No savings goals yet</h3><p>Set aside money for your next move.</p><button className="nd-secondary" onClick={()=>setIsAddGoalOpen(true)}>Create a goal</button></div>}</section>
@@ -408,19 +419,11 @@ export const FinanceTab: React.FC<FinanceTabProps> = ({
             </div>
 
             <p className="text-xs text-stone-500 font-normal">
-              Allocated into separate holding account for home country taxes, LLC entity filings, and digital nomad visa compliance.
+              Planning reserve only; no money is transferred and no tax liability is calculated.
             </p>
 
             <div className="flex items-center gap-3 pt-1">
-              <input
-                type="range"
-                min="0"
-                max="35"
-                step="5"
-                value={state.taxBufferPercentage}
-                onChange={(e) => onUpdateTaxBuffer(parseInt(e.target.value))}
-                className="w-full accent-orange-500 h-2 bg-stone-100 rounded-lg cursor-pointer"
-              />
+              <button className="nd-secondary" onClick={()=>setSubView('overview')}>Edit planning reserve in Overview</button>
               <span className="text-xs font-semibold text-orange-600 w-10 text-right">
                 {state.taxBufferPercentage}%
               </span>
@@ -888,7 +891,7 @@ export const FinanceTab: React.FC<FinanceTabProps> = ({
                   <label className="block text-xs font-medium text-stone-700 mb-1">Currency</label>
                   <select
                     value={expCurrency}
-                    onChange={(e) => setExpCurrency(e.target.value)}
+                    onChange={(e) => {setExpCurrency(e.target.value);setExpRate('');}}
                     className="w-full px-3.5 py-2.5 rounded-xl border border-stone-200/80 text-xs font-medium bg-white focus:outline-none focus:border-orange-500"
                   >
                     {CURRENCY_REGIONS.map((reg) => (
@@ -904,6 +907,9 @@ export const FinanceTab: React.FC<FinanceTabProps> = ({
                 </div>
               </div>
 
+              {formError&&<p role="alert" className="text-xs text-red-700">{formError}</p>}
+              <label className="block text-xs">Expense date<input required type="date" value={expDate} onChange={e=>setExpDate(e.target.value)} className="block w-full border rounded-xl p-2"/></label>
+              {expCurrency!=='USD'&&<label className="block text-xs">USD per 1 {expCurrency} (enter your actual conversion rate)<input required type="number" min="0.00000001" step="any" value={expRate} onChange={e=>setExpRate(e.target.value)} className="block w-full border rounded-xl p-2"/></label>}
               <div>
                 <label className="block text-xs font-medium text-stone-700 mb-1">Category</label>
                 <select
@@ -1022,16 +1028,16 @@ export const FinanceTab: React.FC<FinanceTabProps> = ({
                   <label className="block text-xs font-medium text-stone-700 mb-1">Currency</label>
                   <select
                     value={incCurrency}
-                    onChange={(e) => setIncCurrency(e.target.value)}
+                    onChange={(e) => {setIncCurrency(e.target.value);setIncRate('');}}
                     className="w-full px-3.5 py-2.5 rounded-xl border border-stone-200/80 text-xs font-medium bg-white focus:outline-none focus:border-orange-500"
                   >
-                    <option value="USD">USD ($)</option>
-                    <option value="EUR">EUR (€)</option>
-                    <option value="GBP">GBP (£)</option>
+                    {NOMAD_CURRENCIES.map(c=><option value={c.code} key={c.code}>{c.code} — {c.name}</option>)}
                   </select>
                 </div>
               </div>
 
+              {formError&&<p role="alert" className="text-xs text-red-700">{formError}</p>}
+              {incCurrency!=='USD'&&<label className="block text-xs">USD per 1 {incCurrency} (enter your conversion rate)<input required type="number" min="0.00000001" step="any" value={incRate} onChange={e=>setIncRate(e.target.value)} className="block w-full border rounded-xl p-2"/></label>}
               <div className="grid grid-cols-2 gap-2.5">
                 <div>
                   <label className="block text-xs font-medium text-stone-700 mb-1">Income Type</label>

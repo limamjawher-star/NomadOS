@@ -6,6 +6,8 @@ import { ExploreTab } from '../features/explore/ExploreTab';
 import { ProfileTab } from '../features/profile/ProfileTab';
 import { TravelTab } from '../features/travel/TravelTab';
 import { SocialTab } from '../features/community/SocialTab';
+import {useFinanceSettings} from '../features/finance/useFinanceSettings';
+import {DocumentVault} from '../features/documents/DocumentVault';
 import { FinanceTab } from '../features/finance/FinanceTab';
 import { TopHeader } from '../components/layout/TopHeader';
 import { AIConciergeTab } from '../features/intelligence/components/ai/AIConciergeTab';
@@ -36,9 +38,10 @@ export function App() {
 function Workspace() {
   const storeState = useNomadStore();
   const { user: authUser, signOut, savePreferences } = useAuth();
+  const financeController=useFinanceSettings(authUser?.id);
   const preferences = safePreferences(authUser?.user_metadata.nomados_preferences);
   
-  const [activeTab, setActiveTab] = useState<'home'|'travel'|'finance'|'explore'|'social'|'me'|'ai'|'life'>('home');
+  const [activeTab, setActiveTab] = useState<'home'|'travel'|'finance'|'explore'|'social'|'me'|'ai'|'life'|'vault'>('home');
   const [travelStart,setTravelStart]=useState<'trips'|'visas'>('trips');
   const [newTripRequest,setNewTripRequest]=useState(0);
   const navigate=(tab:typeof activeTab)=>{setTravelStart('trips');setNewTripRequest(0);setActiveTab(tab);window.scrollTo({top:0,behavior:'instant'});};
@@ -75,6 +78,9 @@ function Workspace() {
   // Re-map Dexie records back to expected UI types
   const state = {
     ...storeState,
+    monthlyBudgetUSD: financeController.settings.monthly_budget,
+    savingsTotalUSD: financeController.settings.savings,
+    taxBufferPercentage: financeController.settings.reserve_percent,
     user: { ...storeState.user, ...(authUser ? { nationality: '', nationalityCode: '', profession: '', ...preferences, id: authUser.id, name: preferences.name || (typeof authUser.user_metadata?.first_name === 'string' ? authUser.user_metadata.first_name.slice(0,80) : 'Nomad') } : {}), isPro: false, subscriptionPlan: 'free' as const },
     currentCity: authUser ? (preferences.currentCity || '') : storeState.currentCity,
     hasCompletedOnboarding: authUser ? !!preferences.onboardingComplete : storeState.hasCompletedOnboarding,
@@ -196,7 +202,8 @@ function Workspace() {
             {activeTab === 'home' && <HomeDashboard state={state as any} onOpenCompliance={()=>{setNewTripRequest(0);setTravelStart('visas');setActiveTab('travel');window.scrollTo(0,0);}} onOpenNewTrip={()=>{setTravelStart('trips');setNewTripRequest(n=>n+1);setActiveTab('travel');window.scrollTo(0,0);}} onNavigateTab={navigate} onOpenPricing={() => setIsPricingOpen(true)} onOpenOnboarding={() => setIsOnboardingOpen(true)} onToggleEventRSVP={storeState.toggleEventRSVP} onOpenCreateMeetup={() => setActiveTab('social')} />}
             <div hidden={activeTab !== 'life'}><RelocationWorkspace ownerId={authUser?.id} onSignIn={()=>setIsAuthOpen(true)}/></div>
             {activeTab === 'travel' && <TravelTab key={travelStart+newTripRequest} initialSection={travelStart} initialAddTrip={newTripRequest>0} state={state as any} onAddTrip={handleAddTrip} onDeleteTrip={handleDeleteTrip} onAddSchengenStay={handleAddSchengenStay} onDeleteSchengenStay={handleDeleteSchengenStay} onAddExpense={handleAddExpense} onDeleteExpense={handleDeleteExpense} onUpdateTaxPresence={handleUpdateTaxPresence} onOpenPricing={() => setIsPricingOpen(true)} />}
-            {activeTab === 'finance' && <FinanceTab state={state as any} onAddExpense={handleAddExpense} onDeleteExpense={handleDeleteExpense} onAddIncome={handleAddIncome} onDeleteIncome={handleDeleteIncome} onUpdateGoal={handleUpdateGoal} onAddGoal={handleAddGoal} onUpdateTaxBuffer={handleUpdateTaxBuffer} onUpdateMonthlyBudget={handleUpdateMonthlyBudget} onOpenPricing={() => setIsPricingOpen(true)} />}
+            {activeTab === 'vault' && <DocumentVault owner={authUser?.id} onSignIn={()=>setIsAuthOpen(true)}/>}
+            {activeTab === 'finance' && <FinanceTab financeController={financeController} state={state as any} onAddExpense={handleAddExpense} onDeleteExpense={handleDeleteExpense} onAddIncome={handleAddIncome} onDeleteIncome={handleDeleteIncome} onUpdateGoal={handleUpdateGoal} onAddGoal={handleAddGoal} onUpdateTaxBuffer={handleUpdateTaxBuffer} onUpdateMonthlyBudget={handleUpdateMonthlyBudget} onOpenPricing={() => setIsPricingOpen(true)} />}
             {activeTab === 'ai' && <AIConciergeTab state={state as any} onNavigateTab={setActiveTab} onOpenPricing={() => setIsPricingOpen(true)} isPro={state.user?.isPro || false} />}
             {activeTab === 'explore' && <ExploreTab state={state as any} onAddCityToTrip={handleAddCityToTrip} onOpenPricing={() => setIsPricingOpen(true)} isPro={state.user?.isPro || false} />}
             {activeTab === 'social' && <SocialTab state={state as any} onToggleEventRSVP={storeState.toggleEventRSVP} onAddEvent={storeState.addEvent} onSetCity={storeState.setCity} onNavigateTab={setActiveTab} />}
