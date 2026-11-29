@@ -42,6 +42,12 @@ try{
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Overflow: '+tab+' at '+width);
    assert.equal(await page.getByText('This page could not open',{exact:true}).count(),0);
   }
+  await selectTab('Account');await page.getByRole('heading',{name:'Help center',exact:true}).waitFor();
+  await page.getByText('How do I track a visa or permit?',{exact:true}).click();
+  await page.getByText(/Open Notifications, enter the date/).waitFor();
+  await page.getByText('Privacy information',{exact:true}).click();
+  await page.getByText(/NomadOS uses Supabase for accounts/).waitFor();
+  assert.equal(await page.getByRole('button',{name:'Export cloud workspace',exact:true}).count(),0);
   await selectTab('Documents');await page.getByRole('button',{name:'Sign in',exact:true}).last().waitFor();
   assert.equal(await page.getByRole('button',{name:'Upload test file',exact:true}).count(),0);
   await selectTab('Community');await page.getByText('Community is not available during beta',{exact:true}).waitFor();

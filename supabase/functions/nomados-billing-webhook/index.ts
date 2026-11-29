@@ -15,8 +15,9 @@ Deno.serve(async req=>{
  if(Deno.env.get('NOMADOS_BILLING_ENABLED')!=='true'||(environment!=='sandbox'&&environment!=='live')||!secret||!monthly||!yearly||!url||!service)return reply(503);
  try{const bytes=await raw(req);if(!await verified(bytes,req.headers.get('Paddle-Signature')||'',secret))return reply(401);const data=JSON.parse(new TextDecoder().decode(bytes));if(typeof data.event_type!=='string'||!data.event_type.startsWith('subscription.'))return reply(204);
  const snapshot=parseSnapshot(data,monthly,yearly);if(!snapshot)return reply(422);
- const r=await fetch(url+'/rest/v1/rpc/apply_billing_snapshot',{method:'POST',headers:{apikey:service,Authorization:'Bearer '+service,'Content-Type':'application/json'},body:JSON.stringify({p_environment:environment,p_customer:snapshot.customer,p_subscription:snapshot.subscription,p_plan:snapshot.plan,p_status:snapshot.status,p_end:snapshot.end,p_cancel:snapshot.cancel,p_occurred:snapshot.occurred}),signal:AbortSignal.timeout(5000)});
+ const fingerprint=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
+ const r=await fetch(url+'/rest/v1/rpc/record_billing_event',{method:'POST',headers:{apikey:service,Authorization:'Bearer '+service,'Content-Type':'application/json'},body:JSON.stringify({p_environment:environment,p_event:data.event_id,p_fingerprint:fingerprint,p_customer:snapshot.customer,p_subscription:snapshot.subscription,p_plan:snapshot.plan,p_status:snapshot.status,p_end:snapshot.end,p_cancel:snapshot.cancel,p_occurred:snapshot.occurred}),signal:AbortSignal.timeout(5000)});
  // A false response may be an unlinked or stale event. Require operator reconciliation.
- if(!r.ok)return reply(503);return await r.json()===true?reply(204):reply(409);
+ if(!r.ok)return reply(503);const outcome=await r.json();return ['applied','stale','duplicate'].includes(outcome)?reply(200):outcome==='unlinked'?reply(409):reply(422);
  }catch{return reply(400);}
 });

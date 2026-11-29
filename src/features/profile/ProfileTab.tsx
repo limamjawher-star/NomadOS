@@ -245,7 +245,7 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
         <div className="p-3 bg-emerald-50 border border-emerald-200/80 text-emerald-800 rounded-xl text-xs font-semibold flex items-center justify-between animate-in fade-in">
           <div className="flex items-center gap-2">
             <CheckCircle2 className="w-4 h-4 text-emerald-600" strokeWidth={1.75} />
-            <span>NomadOS data exported successfully! Download started.</span>
+            <span>Download requested. Check your browser downloads.</span>
           </div>
         </div>
       )}
@@ -284,8 +284,8 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
                 <Download className="w-4 h-4" strokeWidth={1.75} />
               </div>
               <div>
-                <h5 className="text-xs font-semibold text-stone-900">Export Nomad Data (JSON)</h5>
-                <p className="text-[11px] text-stone-500 font-normal">Export structured travel and finance records</p>
+                <h5 className="text-xs font-semibold text-stone-900">Export local workspace (JSON)</h5>
+                <p className="text-[11px] text-stone-500 font-normal">Export available travel and finance records, including pending local changes</p>
               </div>
             </div>
             <button
