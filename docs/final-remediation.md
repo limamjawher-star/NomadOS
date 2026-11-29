@@ -1,0 +1,8 @@
+# Final remediation — 2026-11-29
+Baseline main d5a24389022e63f2f6f2ed87d26cacf30e0958f3 (PR 23 merged; application and database gates passed, dependency gate failed). No commercial activation, homepage edits, database migrations, or real customer operations.
+## Dependency updates
+Read-only repair preview run 46319270743 resolved compatible patches using npm audit fix --package-lock-only --ignore-scripts --no-fund (no --force). Manifest unchanged. Registry-generated 26 package entry changes reconstructed from workflow output, package count 690. Preview audit: production zero; all tree zero critical/high/low, four moderate (glob/minimatch/workbox-build/vite-plugin-pwa). These are build-tool findings, not a claim of zero risk. Do not force downgrade PWA plugin; evaluate compatible fixes and verify offline behavior. The committed lockfile must pass fresh npm ci and both audit scopes; preview is not final verification.
+## Functional fixes
+Remove remaining guessed expense amounts and tax-deductibility presets from the finance form; start travel expense and goal contribution amounts at zero. Goal contributions calculate against the current row inside the IndexedDB write transaction (not a stale render snapshot); same-device concurrent contributions remain capped at the goal target. Cross-device conflicts remain subject to sync review. No new features.
+## Release blockers
+See final-product-certification.md. Hosted two-account tests, email recovery, MFA, admin, actual erasure, sensitive document security, sandbox/provider and live checkout completion, legal approvals, actual deployment and mobile/accessibility checks remain outstanding. Do not enable commercial services until these gates are verified. No real accounts or payments used.

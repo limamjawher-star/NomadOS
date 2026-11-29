@@ -165,10 +165,12 @@ export class AppServices {
      });
   }
 
-  static async updateGoal(userId: string, id: string, newAmount: number) {
+  static async updateGoal(userId: string, id: string, contribution: number) {
      await db.transaction('rw',db.goals,async()=>{
      const row = await db.goals.get(id);
      if (!row || row.user_id !== userId) throw new Error('Record not found');
+     if (row.deleted_at || !Number.isFinite(contribution) || contribution <= 0 || contribution > 100000000) throw Error('Invalid goal contribution');
+     const newAmount = Math.min(row.target_usd, Math.round((row.current_usd + contribution)*100)/100);
      await db.goals.update(id, {
          base_updated_at:baseVersion(row),
          current_usd: newAmount,

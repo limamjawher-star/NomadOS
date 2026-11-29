@@ -162,7 +162,7 @@ export const FinanceTab: React.FC<FinanceTabProps> = ({
   const [isAddIncomeOpen, setIsAddIncomeOpen] = useState(false);
   const [isAddGoalOpen, setIsAddGoalOpen] = useState(false);
   const [fundingGoalId, setFundingGoalId] = useState<string | null>(null);
-  const [fundingAmount, setFundingAmount] = useState<number>(250);
+  const [fundingAmount, setFundingAmount] = useState<number>(0);
 
   // Runway Interactive Simulator State
   const [customBurnUSD, setCustomBurnUSD] = useState<number>(state.monthlyBudgetUSD);
@@ -307,7 +307,7 @@ export const FinanceTab: React.FC<FinanceTabProps> = ({
     if(lock.current)return;lock.current=true;setSaving(true);
     try{await onUpdateGoal(fundingGoalId, fundingAmount);}catch{setFormError('Could not save locally. Your form has been retained.');return;}finally{lock.current=false;setSaving(false);}
     setFundingGoalId(null);
-    setFundingAmount(250);
+    setFundingAmount(0);
   };
 
   // Filtered expenses
@@ -836,36 +836,6 @@ export const FinanceTab: React.FC<FinanceTabProps> = ({
               >
                 <X className="w-4 h-4" strokeWidth={1.75} />
               </button>
-            </div>
-
-            {/* 1-Tap Quick Fill Presets */}
-            <div>
-              <label className="block text-[11px] font-medium text-stone-500 mb-1.5">1-Tap Fast Fill (No Typing)</label>
-              <div className="flex flex-wrap gap-1.5">
-                {[
-                  { label: 'Cafe Work', amount: '4.5', cat: 'Coworking & Cafes', ded: true },
-                  { label: 'Cowork Pass', amount: '20', cat: 'Coworking & Cafes', ded: true },
-                  { label: 'eSIM Data', amount: '14', cat: 'Tech & Subscriptions', ded: true },
-                  { label: 'Nomad Meal', amount: '6.5', cat: 'Food & Groceries', ded: false },
-                  { label: 'Grab Transit', amount: '5', cat: 'Flights & Transit', ded: false },
-                  { label: 'Coliving Stay', amount: '650', cat: 'Accommodation', ded: false },
-                  { label: 'Visa Extension', amount: '45', cat: 'Health & Visas', ded: false },
-                ].map((p) => (
-                  <button
-                    key={p.label}
-                    type="button"
-                    onClick={() => {
-                      setExpDescription(p.label);
-                      setExpAmount(p.amount);
-                      setExpCategory(p.cat as any);
-                      setExpDeductible(p.ded);
-                    }}
-                    className="px-2.5 py-1 rounded-lg bg-stone-100 hover:bg-orange-50 hover:text-orange-700 text-stone-600 text-[11px] font-medium border border-stone-200/80 transition-colors cursor-pointer"
-                  >
-                    {p.label} (${p.amount})
-                  </button>
-                ))}
-              </div>
             </div>
 
             <div className="space-y-3">
