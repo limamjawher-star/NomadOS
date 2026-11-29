@@ -19,6 +19,7 @@ import { db, type LocalTrip, type LocalExpense, type LocalIncome, type LocalSche
 import { useAuth } from '../features/auth/AuthContext';
 import { safePreferences } from '../features/auth/profilePreferences';
 import { RecoveryScreen } from '../features/auth/RecoveryScreen';
+import {AccountSecurity} from '../features/auth/AccountSecurity';
 import { AccountSetup } from '../features/auth/AccountSetup';
 import { AppServices } from '../services/appServices';
 import { SyncService } from '../services/syncService';
@@ -38,8 +39,9 @@ const NotificationCenter=lazy(()=>import('../features/notifications/Notification
 const BillingPanel=lazy(()=>import('../features/billing/BillingPanel').then(m=>({default:m.BillingPanel})));
 const LandingPage=lazy(()=>import('./LandingPage').then(m=>({default:m.LandingPage})));
 export function App() {
-  const { user, isLoading, recovery } = useAuth();
+  const { user, isLoading, recovery,verificationError,retryVerification,signOut } = useAuth();
   if (isLoading) return <main role="status" className="min-h-screen grid place-items-center text-stone-600">Loading NomadOS…</main>;
+  if(verificationError)return <main className="min-h-screen grid place-items-center p-4"><section className="nd-card max-w-sm space-y-3"><h1 className="font-semibold">Verify your session</h1><p role="alert" className="text-sm">{verificationError}</p><button className="nd-primary" onClick={retryVerification}>Retry verification</button><button className="nd-secondary" onClick={()=>void signOut('local').catch(()=>window.alert('Sign-out could not be confirmed. Retry online.'))}>Sign out</button></section></main>;
   if (recovery || window.location.pathname === '/reset-password') return <RecoveryScreen />;
   return <Workspace key={user?.id ?? 'guest'} />;
 }
@@ -226,6 +228,7 @@ function Workspace() {
             {activeTab === 'explore' && <ExploreTab state={state as any} onAddCityToTrip={handleAddCityToTrip} onOpenPricing={() => setIsPricingOpen(true)} isPro={state.user?.isPro || false} />}
             {activeTab === 'social' && <SocialTab state={state as any} onToggleEventRSVP={storeState.toggleEventRSVP} onAddEvent={storeState.addEvent} onSetCity={storeState.setCity} onNavigateTab={setActiveTab} />}
             {activeTab === 'me' && <div className="max-w-4xl mx-auto mb-4"><InstallPanel/></div>}
+            {activeTab === 'me' && authUser && <AccountSecurity/>}
             {activeTab === 'me' && authUser && <BillingPanel controller={billing} onPricing={()=>setIsPricingOpen(true)}/>}
             {activeTab === 'me' && <ProfileTab state={state as any} onUpdateUser={handleUpdateUser} onOpenPricing={() => setIsPricingOpen(true)} onOpenAuth={() => authUser ? setIsOnboardingOpen(true) : setIsAuthOpen(true)} onSignOut={handleSignOut} onAddCountryVisited={code=>{if(authUser) void savePreferences({countriesVisited:[...state.user.countriesVisited,code]}).catch(()=>showToast('Could not save country. Try again.')); else storeState.addCountryVisited(code);}} onViewLanding={() => setViewMode('landing')} />}
             </Suspense></PageBoundary>

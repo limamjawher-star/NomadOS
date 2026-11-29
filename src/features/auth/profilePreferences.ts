@@ -15,7 +15,7 @@ export function safePreferences(input:unknown):Preferences {
 }
 export function passwordIssue(password:string,confirm:string):string|null{
  if(password.length<12)return 'Use at least 12 characters.';
- if(password.length>72)return 'Use at most 72 characters.';
+ if(new TextEncoder().encode(password).length>72)return 'Use at most 72 UTF-8 bytes (some characters use more than one byte).';
  if(password!==confirm)return 'Passwords do not match.';
  return null;
 }

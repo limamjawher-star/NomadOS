@@ -6,7 +6,7 @@ export function RecoveryScreen(){
  const {recovery,user,signOut}=useAuth();
  const [password,setPassword]=useState(''),[confirm,setConfirm]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false),[changed,setChanged]=useState(false);
  const lock=useRef(false);
- const finish=async()=>{try{await signOut();window.location.replace('/');}catch{setNotice('Sign-out failed. Retry before continuing.');}};
+ const finish=async()=>{try{await signOut('global');window.location.replace('/');}catch{setNotice('Sign-out failed. Retry before continuing.');}};
  const submit=async(e:React.FormEvent)=>{e.preventDefault();if(lock.current||!recovery||!user)return;const issue=passwordIssue(password,confirm);if(issue){setNotice(issue);return;}lock.current=true;setBusy(true);setNotice('');try{
   const {data,error}=await supabase.auth.getUser();if(error||data.user?.id!==user.id)throw new Error('Recovery session expired.');
   const result=await supabase.auth.updateUser({password});if(result.error)throw result.error;
