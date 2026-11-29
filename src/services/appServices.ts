@@ -117,7 +117,7 @@ export class AppServices {
              days_spent: tp.daysSpent,
              tax_residency_risk: tp.taxResidencyRisk,
              updated_at: new Date().toISOString(),
-             sync_status: 'pending_update'
+             sync_status: existing.sync_status === 'pending_insert' ? 'pending_insert' : 'pending_update'
          });
      } else {
          await db.taxPresence.put({
@@ -163,7 +163,7 @@ export class AppServices {
      await db.goals.update(id, {
          current_usd: newAmount,
          updated_at: new Date().toISOString(),
-         sync_status: 'pending_update'
+         sync_status: row.sync_status === 'pending_insert' ? 'pending_insert' : 'pending_update'
      });
   }
 }

@@ -141,7 +141,12 @@ function Workspace() {
 
   const handleUpdateUser = (updated: any) => { storeState.updateUser(updated); showToast('Profile updated!'); };
   const handleUpgradePro = (_plan: any) => { showToast('Paid subscriptions are not available during beta.'); };
-  const handleAddCityToTrip = (city: any) => { storeState.addCityToTrip(city); setActiveTab('travel'); setViewMode('app'); showToast('Added city to trips!'); };
+  const handleAddCityToTrip = async (city: any) => {
+    const start = new Date(), end = new Date(start); end.setDate(end.getDate() + 7);
+    const date = (d: Date) => [d.getFullYear(), String(d.getMonth()+1).padStart(2,'0'), String(d.getDate()).padStart(2,'0')].join('-');
+    await handleAddTrip({ id: crypto.randomUUID(), city: city.name, country: city.country, countryCode: city.countryCode, arrivalDate: date(start), departureDate: date(end), accommodationStatus: 'Searching', housingCostUSD: 0, visaType: 'Unverified', timezone: 'UTC', coverUrl: city.imageUrl });
+    setActiveTab('travel'); setViewMode('app');
+  };
   const handleUpdateTaxBuffer = (pct: any) => { storeState.updateTaxBuffer(pct); showToast(`Tax reserve buffer updated to ${pct}%`); };
   const handleUpdateMonthlyBudget = (bdg: any) => { storeState.updateMonthlyBudget(bdg); showToast(`Monthly budget set to $${bdg}`); };
   

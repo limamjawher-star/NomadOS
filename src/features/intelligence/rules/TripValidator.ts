@@ -1,6 +1,7 @@
 import { TripValidationResult, IntelligenceAlert } from '../types';
 import { IntelligenceProfile } from '../engine/profileBuilder';
 import { calculateSchengenUsage } from './SchengenRules';
+import { SCHENGEN_COUNTRIES } from '../../../utils/schengenCalculator';
 
 export function validateTrip(profile: IntelligenceProfile, trip: any): TripValidationResult {
   const issues: IntelligenceAlert[] = [];
@@ -42,9 +43,9 @@ export function validateTrip(profile: IntelligenceProfile, trip: any): TripValid
   }
 
   // 3. Schengen Check if applicable (just simulating by adding the trip to profile and running schengen rules)
-  const schengenCountries = ['ES', 'FR', 'DE', 'IT', 'PT', 'NL', 'GR', 'AT'];
+  const schengenCountries = SCHENGEN_COUNTRIES.map(c => c.code);
   if (schengenCountries.includes(trip.countryCode)) {
-      const mockProfile = { ...profile, trips: [...profile.trips, trip] };
+      const mockProfile = { ...profile, trips: [...profile.trips.filter(t => t.id !== trip.id), trip] };
       const schengenInfo = calculateSchengenUsage(mockProfile);
       
       const schengenConflicts = schengenInfo.alerts.filter(a => a.priority === 'critical' || (a.priority === 'high' && a.id === 'schengen-conflict'));

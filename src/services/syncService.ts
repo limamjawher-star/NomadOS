@@ -70,7 +70,11 @@ async function pullTableChanges(tableName: string, localTable: any, userId: stri
 }
 
 export class SyncService {
+  private static running = new Set<string>();
   static async syncAll(userId: string) {
+    if (this.running.has(userId)) return;
+    this.running.add(userId);
+    try {
     if (!navigator.onLine) return;
     const {data} = await supabase.auth.getSession();
     if (data.session?.user.id !== userId) return;
@@ -86,11 +90,14 @@ export class SyncService {
 
     for (const table of tables) {
       try {
+        const {data} = await supabase.auth.getSession();
+        if (data.session?.user.id !== userId) return;
         await pushTableChanges(table.name, table.local, userId);
         await pullTableChanges(table.name, table.local, userId);
       } catch (err) {
         console.error(`Error syncing table ${table.name}`, err);
       }
     }
+    } finally { this.running.delete(userId); }
   }
 }
