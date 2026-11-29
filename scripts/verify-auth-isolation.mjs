@@ -31,6 +31,31 @@ try{
  const foreign=await b.from('expenses').select('id').eq('id',id);assert.ok(foreign.error||foreign.data?.length===0,'Foreign read blocked');
  const edit=await b.from('expenses').update({description:'foreign'}).eq('id',id).select('id');assert.ok(edit.error||edit.data?.length===0,'Foreign write blocked');
  const publicRead=await anon.from('expenses').select('id').eq('id',id);assert.ok(publicRead.error||publicRead.data?.length===0,'Anonymous read blocked');
+ if(local&&env.NOMADOS_TEST_EXTENDED==='YES'){
+  const second=make();try{
+   const session=await second.auth.signInWithPassword({email:env.NOMADOS_TEST_EMAIL_A,password:env.NOMADOS_TEST_PASSWORD_A});assert.ok(!session.error,'Second session login');
+   const base=await a.from('expenses').select('id,updated_at').eq('id',id).single();assert.ok(!base.error&&base.data,'Read original revision');
+   const remote=await second.from('expenses').update({description:'Second device fixture'}).eq('id',id).eq('updated_at',base.data.updated_at).select('updated_at').single();assert.ok(!remote.error&&remote.data,'Second session conditional write');
+   assert.notEqual(remote.data.updated_at,base.data.updated_at,'Server revision advanced');
+   const stale=await a.from('expenses').update({description:'Stale device fixture'}).eq('id',id).eq('updated_at',base.data.updated_at).select('id');assert.ok(!stale.error&&stale.data.length===0,'Stale write rejected by conditional filter');
+   const latest=await a.from('expenses').select('description').eq('id',id).single();assert.equal(latest.data?.description,'Second device fixture','Remote change preserved');
+   const settings=await a.from('finance_settings').insert({user_id:owner,monthly_budget:100}).select('revision').single();assert.ok(!settings.error&&settings.data?.revision===1,'Create settings revision');
+   const revise=await second.from('finance_settings').update({monthly_budget:120,revision:2}).eq('user_id',owner).eq('revision',1).select('revision').single();assert.ok(!revise.error&&revise.data?.revision===2,'Second session updated settings');
+   const oldSettings=await a.from('finance_settings').update({monthly_budget:500,revision:2}).eq('user_id',owner).eq('revision',1).select('revision');assert.ok(!oldSettings.error&&oldSettings.data.length===0,'Stale settings rejected');
+   const badRevision=await a.from('finance_settings').update({monthly_budget:500,revision:2}).eq('user_id',owner).select('revision');assert.ok(badRevision.error,'Invalid revision rejected by trigger');
+   const actual=await a.from('finance_settings').select('monthly_budget').eq('user_id',owner).single();assert.equal(actual.data?.monthly_budget,120,'Settings preserved');
+   const ticket=await a.from('support_tickets').insert({user_id:owner,category:'technical',subject:'Disposable fixture ticket',message:'Harmless integration test request'}).select('id').single();assert.ok(!ticket.error&&ticket.data?.id,'Owner support creation');
+   const foreignTicket=await b.from('support_tickets').select('id').eq('id',ticket.data.id);assert.ok(!foreignTicket.error&&foreignTicket.data.length===0,'Foreign ticket hidden');
+   const foreignSettings=await b.from('finance_settings').select('user_id').eq('user_id',owner);assert.ok(!foreignSettings.error&&foreignSettings.data.length===0,'Foreign finance settings hidden');
+   const ticketClose=await a.from('support_tickets').update({status:'closed'}).eq('id',ticket.data.id).select('id');assert.ok(ticketClose.error,'Customer cannot close via privileged write');
+   const duplicate=await a.from('support_tickets').insert({user_id:owner,category:'technical',subject:'Duplicate fixture ticket',message:'Harmless duplicate test request'});assert.equal(duplicate.error?.code,'23505','Ticket daily quota enforced');
+   for(const table of ['operations_admins','operations_audit','deletion_reviews','billing_subscriptions','sandbox_checkout_intents','billing_event_receipts']){
+    const r=await a.from(table).select('*').limit(1);assert.ok(r.error||r.data.length===0,'Privileged table denied: '+table);
+   }
+   const rpc=await a.rpc('operations_console',{p_actor:owner,p_action:'overview'});assert.ok(rpc.error,'Direct operations RPC denied');
+   console.log('Real local two-session stale-write, revision, support and privileged API isolation: passed');
+  }finally{await second.auth.signOut({scope:'local'});}
+ }
  path=owner+'/vault/'+crypto.randomUUID()+'.pdf';const bytes=new TextEncoder().encode('%PDF-1.4\n% harmless isolation fixture\n%%EOF');
  const upload=await a.storage.from('documents').upload(path,bytes,{contentType:'application/pdf',upsert:false});assert.ok(!upload.error,'Owner upload');
  const download=await a.storage.from('documents').download(path);assert.ok(!download.error&&download.data,'Owner download');

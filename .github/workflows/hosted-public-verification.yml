@@ -1,0 +1,28 @@
+name: NomadOS hosted public verification
+on:
+  pull_request:
+    paths:
+      - 'scripts/verify-hosted-public.mjs'
+      - '.github/workflows/hosted-public-verification.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  public-smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: Install browser test runner
+        run: |
+          npm install --prefix /tmp/nomados-hosted-test --no-save --package-lock=false playwright@1.56.1
+          /tmp/nomados-hosted-test/node_modules/.bin/playwright install --with-deps chromium
+      - name: Read-only public deployment checks
+        env:
+          PWA_TEST_PACKAGE: /tmp/nomados-hosted-test
+        run: node scripts/verify-hosted-public.mjs

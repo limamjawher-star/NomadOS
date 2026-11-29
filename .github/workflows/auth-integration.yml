@@ -3,6 +3,9 @@ on:
   pull_request:
     paths:
       - 'src/features/auth/**'
+      - 'src/services/**'
+      - 'src/lib/supabase.ts'
+      - 'package-lock.json'
       - 'scripts/verify-auth-isolation.mjs'
       - 'supabase/bootstrap/**'
       - '.github/workflows/auth-integration.yml'
@@ -55,7 +58,12 @@ jobs:
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/bootstrap/finance_vault.sql
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/bootstrap/reminders.sql
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/bootstrap/mfa_protection.sql
-          export NOMADOS_TEST_MFA=YES
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/bootstrap/assistant_quota.sql
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/bootstrap/billing.sql
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/bootstrap/commercial_operations.sql
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/bootstrap/sandbox_checkout.sql
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/bootstrap/admin_lifecycle.sql
+          export NOMADOS_TEST_MFA=YES NOMADOS_TEST_EXTENDED=YES
           export NOMADOS_TEST_ISOLATION=YES NOMADOS_TEST_URL="$API_URL" NOMADOS_TEST_PUBLIC_KEY="${PUBLISHABLE_KEY:-$ANON_KEY}" NOMADOS_LOCAL_SERVICE_KEY="$SERVICE_ROLE_KEY"
           export NOMADOS_TEST_EMAIL_A='alice-fixture@example.test' NOMADOS_TEST_EMAIL_B='bob-fixture@example.test'
           export NOMADOS_TEST_PASSWORD_A="$(openssl rand -hex 24)" NOMADOS_TEST_PASSWORD_B="$(openssl rand -hex 24)"
