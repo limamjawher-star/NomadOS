@@ -1,4 +1,7 @@
 import React, { useState } from 'react';
+import {COUNTRY_OPTIONS} from '../../utils/compliance';
+import {workspaceMetrics} from '../../utils/workspaceMetrics';
+import {exportWorkspace} from '../../utils/workspaceExport';
 import { 
   Crown, 
   Share2, 
@@ -29,23 +32,7 @@ interface ProfileTabProps {
   onViewLanding?: () => void;
 }
 
-const ALL_COUNTRIES = [
-  { code: 'AR', name: 'Argentina' },
-  { code: 'PT', name: 'Portugal' },
-  { code: 'ES', name: 'Spain' },
-  { code: 'FR', name: 'France' },
-  { code: 'TH', name: 'Thailand' },
-  { code: 'ID', name: 'Indonesia' },
-  { code: 'US', name: 'United States' },
-  { code: 'GB', name: 'United Kingdom' },
-  { code: 'DE', name: 'Germany' },
-  { code: 'IT', name: 'Italy' },
-  { code: 'JP', name: 'Japan' },
-  { code: 'BG', name: 'Bulgaria' },
-  { code: 'VN', name: 'Vietnam' },
-  { code: 'CO', name: 'Colombia' },
-  { code: 'MX', name: 'Mexico' },
-];
+const ALL_COUNTRIES=COUNTRY_OPTIONS;
 
 export const ProfileTab: React.FC<ProfileTabProps> = ({
   state,
@@ -56,6 +43,7 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
   onAddCountryVisited,
   onViewLanding,
 }) => {
+  const metrics=workspaceMetrics(state);
   const [isEditing, setIsEditing] = useState(false);
   const [saving,setSaving]=useState(false);
   const [saveError,setSaveError]=useState('');
@@ -79,21 +67,7 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
     }
   }, [isEditing]);
 
-  const handleExportData = () => {
-    try {
-      const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(state, null, 2));
-      const downloadAnchor = document.createElement('a');
-      downloadAnchor.setAttribute("href", dataStr);
-      downloadAnchor.setAttribute("download", `nomados-backup-${new Date().toISOString().split('T')[0]}.json`);
-      document.body.appendChild(downloadAnchor);
-      downloadAnchor.click();
-      downloadAnchor.remove();
-      setExportNotice(true);
-      setTimeout(() => setExportNotice(false), 2500);
-    } catch (e) {
-      console.error('Export error', e);
-    }
-  };
+  const handleExportData = () => {exportWorkspace(state);setExportNotice(true);setTimeout(()=>setExportNotice(false),2500);};
 
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault(); if(saving)return;setSaving(true);setSaveError('');
@@ -109,12 +83,12 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
   };
 
   return (
-    <div id="profile-view" className="space-y-6 pb-28 max-w-2xl mx-auto px-4 pt-4">
+    <div id="profile-view" className="space-y-5 max-w-4xl mx-auto">
       {/* Top Bar */}
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-xl font-semibold text-stone-900 tracking-tight font-display">User Passport</h2>
-          <p className="text-xs text-stone-500 font-normal">Digital nomad profile & credentials</p>
+          <h2 className="nd-page-title">Your account</h2>
+          <p className="text-xs text-stone-500 font-normal">Profile, preferences and your data</p>
         </div>
         <div className="flex items-center gap-2">
           {state.user.isPro ? (
@@ -135,7 +109,7 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
           <button
             onClick={handleShare}
             className="p-2 bg-white border border-stone-200/80 text-stone-600 hover:text-stone-900 rounded-full shadow-xs transition-colors cursor-pointer"
-            title="Share Profile"
+            title="Copy app link"
           >
             <Share2 className="w-4 h-4" strokeWidth={1.75} />
           </button>
@@ -227,127 +201,9 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
         </button>
       </div>
 
-      {/* 4 Stat Cards in 2x2 / 4-Col Grid */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <div className="bg-white rounded-xl p-4 border border-stone-200/80 shadow-xs text-center flex flex-col justify-between min-h-[6.5rem]">
-          <span className="text-[10px] font-medium text-stone-400 uppercase tracking-wider">Countries</span>
-          <p className="text-xl font-semibold text-stone-900 font-display mt-1">
-            {state.user.countriesVisited.length}
-          </p>
-          <span className="text-[10px] text-orange-600 font-medium flex items-center justify-center gap-1">
-            <Globe className="w-3 h-3" strokeWidth={1.75} />
-            <span>Stamped</span>
-          </span>
-        </div>
-
-        <div className="bg-white rounded-xl p-4 border border-stone-200/80 shadow-xs text-center flex flex-col justify-between min-h-[6.5rem]">
-          <span className="text-[10px] font-medium text-stone-400 uppercase tracking-wider">Total Trips</span>
-          <p className="text-xl font-semibold text-stone-900 font-display mt-1">
-            {state.trips.length}
-          </p>
-          <span className="text-[10px] text-stone-500 font-medium flex items-center justify-center gap-1">
-            <Plane className="w-3 h-3" strokeWidth={1.75} />
-            <span>Completed</span>
-          </span>
-        </div>
-
-        <div className="bg-white rounded-xl p-4 border border-stone-200/80 shadow-xs text-center flex flex-col justify-between min-h-[6.5rem]">
-          <span className="text-[10px] font-medium text-stone-400 uppercase tracking-wider">Nomad Days</span>
-          <p className="text-xl font-semibold text-stone-900 font-display mt-1">
-            {state.trips.length > 0 
-              ? state.trips.reduce((total, trip) => {
-                  const days = Math.max(0, Math.ceil((new Date(trip.departureDate).getTime() - new Date(trip.arrivalDate).getTime()) / (1000 * 60 * 60 * 24)));
-                  return total + (isNaN(days) ? 0 : days);
-                }, 0)
-              : 0}d
-          </p>
-          <span className="text-[10px] text-emerald-600 font-medium flex items-center justify-center gap-1">
-            <CheckCircle2 className="w-3 h-3" strokeWidth={1.75} />
-            <span>Track record</span>
-          </span>
-        </div>
-
-        <div className="bg-white rounded-xl p-4 border border-stone-200/80 shadow-xs text-center flex flex-col justify-between min-h-[6.5rem]">
-          <span className="text-[10px] font-medium text-stone-400 uppercase tracking-wider">Community</span>
-          <p className="text-xl font-semibold text-stone-900 font-display mt-1">
-            {state.user.followersCount}
-          </p>
-          <span className="text-[10px] text-stone-500 font-medium flex items-center justify-center gap-1">
-            <Users className="w-3 h-3" strokeWidth={1.75} />
-            <span>Connections</span>
-          </span>
-        </div>
-      </div>
-
-      {/* Profile Completion Card */}
-      <div className="bg-white rounded-xl p-5 border border-stone-200/80 shadow-xs space-y-3">
-        <div className="flex items-center justify-between">
-          <h4 className="text-xs font-semibold text-stone-900 uppercase tracking-wider font-display">
-            Profile {state.user.profileCompletion}% complete
-          </h4>
-          <span className="text-xs font-semibold text-orange-600">3 tasks remaining</span>
-        </div>
-
-        <div className="w-full h-2 bg-stone-100 rounded-full overflow-hidden">
-          <div 
-            className="h-full bg-orange-500 rounded-full transition-all duration-500" 
-            style={{ width: `${state.user.profileCompletion}%` }}
-          />
-        </div>
-
-        <div className="space-y-1.5 pt-1 text-xs text-stone-600 font-normal">
-          <div className="flex items-center gap-2">
-            <span className="w-1.5 h-1.5 rounded-full bg-orange-500 shrink-0" />
-            <span>Write a short bio</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <span className="w-1.5 h-1.5 rounded-full bg-orange-500 shrink-0" />
-            <span>Set your profession ({state.user.profession || 'Not set'})</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <span className="w-1.5 h-1.5 rounded-full bg-orange-500 shrink-0" />
-            <span>Log your first upcoming trip</span>
-          </div>
-        </div>
-      </div>
-
-      {/* NomadOS Pro Membership Promo Card */}
-      <div className="bg-orange-50/50 rounded-xl p-5 border border-orange-200/80 shadow-xs space-y-3">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-orange-500 text-white flex items-center justify-center font-semibold shadow-xs shrink-0">
-              <Crown className="w-5 h-5" strokeWidth={1.75} />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h4 className="text-sm font-semibold text-stone-900 leading-tight">
-                  {state.user.isPro ? 'NomadOS Pro Active' : 'Free Plan'}
-                </h4>
-                <span className="px-2 py-0.5 rounded-full bg-orange-500 text-white text-[10px] font-semibold">
-                  {state.user.isPro ? 'PRO ACTIVE' : 'UPGRADE AVAILABLE'}
-                </span>
-              </div>
-              <p className="text-[11px] text-stone-600 font-normal mt-0.5">
-                {state.user.isPro
-                  ? 'All Schengen legal tracking, FEIE tax engine, and 360° radar active'
-                  : 'Includes 3 trips, 1km radar range, and basic expense tracking'}
-              </p>
-            </div>
-          </div>
-
-          {!state.user.isPro ? (
-            <button
-              onClick={onOpenPricing}
-              className="px-3.5 py-1.5 bg-orange-500 hover:bg-orange-600 text-white text-xs font-semibold rounded-xl shadow-xs transition-colors cursor-pointer shrink-0"
-            >
-              Upgrade
-            </button>
-          ) : (
-            <span className="text-xs font-normal text-stone-500">Plan: {state.user.subscriptionPlan}</span>
-          )}
-        </div>
-      </div>
-
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">{[{label:'Countries recorded',value:state.user.countriesVisited.length},{label:'Trips recorded',value:state.trips.length},{label:'Upcoming trips',value:metrics.upcoming.length}].map(m=><div className="nd-card" key={m.label}><p className="nd-metric-label">{m.label}</p><p className="nd-metric">{m.value}</p></div>)}</div>
+      <section className="nd-card space-y-3"><div className="nd-section-head"><h2>Profile completion</h2><span className="text-sm font-semibold">{metrics.complete}/{metrics.fieldCount}</span></div><div className="nd-progress"><div style={{width:metrics.complete/metrics.fieldCount*100+'%'}}/></div><p className="text-xs text-stone-600">Name, username, nationality, profession and bio.</p><button className="nd-secondary" onClick={()=>setIsEditing(true)}>Edit profile</button></section>
+      <section className="nd-card flex flex-wrap items-center justify-between gap-3"><div><h3 className="font-semibold">Your plan</h3><p className="text-xs text-stone-600 mt-1">Free beta · paid subscriptions are not yet available.</p></div><button className="nd-secondary" onClick={onOpenPricing}>View planned pricing</button></section>
       {/* Countries Visited / Passport Stamps */}
       <div className="space-y-3">
         <div className="flex items-center justify-between">
@@ -430,7 +286,7 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
               </div>
               <div>
                 <h5 className="text-xs font-semibold text-stone-900">Export Nomad Data (JSON)</h5>
-                <p className="text-[11px] text-stone-500 font-normal">Full backup of expenses, visas & planned trips</p>
+                <p className="text-[11px] text-stone-500 font-normal">Export structured travel and finance records</p>
               </div>
             </div>
             <button
@@ -450,7 +306,7 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
               </div>
               <div>
                 <h5 className="text-xs font-semibold text-stone-900">Account Session</h5>
-                <p className="text-[11px] text-stone-500 font-normal">Manage your active connection</p>
+                <p className="text-[11px] text-stone-500 font-normal">Manage your account preferences or sign out</p>
               </div>
             </div>
             <div className="flex items-center gap-2">
@@ -466,7 +322,7 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
                 onClick={onOpenAuth}
                 className="px-3 py-1.5 bg-white border border-stone-200/80 hover:border-stone-400 text-stone-700 rounded-xl text-xs font-semibold transition-colors shadow-xs cursor-pointer"
               >
-                Sign In
+                {state.user.id==='user-new'?'Sign in':'Preferences'}
               </button>
             </div>
           </div>
@@ -539,7 +395,7 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
             </div>
 
             <form onSubmit={handleSaveProfile} className="space-y-3">{saveError&&<p role="alert" className="text-xs text-red-600">{saveError}</p>}{state.user.id!=='user-new'&&<p className="text-xs text-stone-500">Profile details sync to your account. Photo uploads are not saved until private storage is verified.</p>}
-              <div className="flex justify-center mb-4">
+              {state.user.id==='user-new'&&<div className="flex justify-center mb-4">
                 <div className="relative group">
                   <input 
                     type="file" 
@@ -548,7 +404,7 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
                     className="hidden" 
                     onChange={(e) => {
                       const file = e.target.files?.[0];
-                      if (file) {
+                      if (file && file.size<=2*1024*1024 && ['image/jpeg','image/png','image/webp'].includes(file.type)) {
                         const reader = new FileReader();
                         reader.onload = (event) => {
                           if (event.target?.result) {
@@ -583,6 +439,7 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
                 </div>
               </div>
 
+              }
               <div>
                 <label className="block text-xs font-medium text-stone-700 uppercase tracking-wider mb-1">
                   Full Name

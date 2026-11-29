@@ -1,88 +1,19 @@
-import React from 'react';
-import { 
-  Home, 
-  Plane, 
-  Wallet, 
-  Compass, 
-  MessageSquare,
-  Sparkles,
-  User
-} from 'lucide-react';
-
-interface NavigationProps {
-  activeTab: 'home' | 'travel' | 'finance' | 'explore' | 'social' | 'me' | 'ai';
-  onSelectTab: (tab: 'home' | 'travel' | 'finance' | 'explore' | 'social' | 'me' | 'ai') => void;
+import React,{useEffect,useState} from 'react';
+import {LayoutDashboard,Plane,Wallet,Compass,MessageSquare,Sparkles,User,Ellipsis,X} from 'lucide-react';
+import {Logo} from '../ui/Logo';
+export type WorkspaceTab='home'|'travel'|'finance'|'explore'|'social'|'me'|'ai';
+const tabs=[{id:'home',label:'Overview',icon:LayoutDashboard},{id:'travel',label:'Travel',icon:Plane},{id:'finance',label:'Finance',icon:Wallet},{id:'explore',label:'Explore',icon:Compass},{id:'ai',label:'Intelligence',icon:Sparkles},{id:'social',label:'Community',icon:MessageSquare},{id:'me',label:'Account',icon:User}] as const;
+interface Props{activeTab:WorkspaceTab;onSelectTab:(tab:WorkspaceTab)=>void}
+export function Navigation({activeTab,onSelectTab}:Props){
+ const [more,setMore]=useState(false);
+ useEffect(()=>{setMore(false);},[activeTab]);
+ useEffect(()=>{if(!more)return;const close=(e:KeyboardEvent)=>{if(e.key==='Escape')setMore(false);};window.addEventListener('keydown',close);return()=>window.removeEventListener('keydown',close);},[more]);
+ const select=(id:WorkspaceTab)=>{setMore(false);onSelectTab(id);};
+ const item=(tab:typeof tabs[number],mobile=false)=>{const Icon=tab.icon;return <button key={tab.id} type="button" aria-current={activeTab===tab.id?'page':undefined} onClick={()=>select(tab.id)} className={(mobile?'flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1 py-2 text-[11px]':'flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm text-left')+' font-medium transition-colors '+(activeTab===tab.id?'bg-orange-50 text-orange-800':'text-stone-600 hover:bg-stone-100 hover:text-stone-900')}><Icon size={20} strokeWidth={1.8}/><span>{tab.label}</span></button>};
+ return <>
+ <aside className="hidden lg:flex fixed inset-y-0 left-0 z-40 w-60 flex-col bg-white border-r border-stone-200 px-4 py-6"><button className="text-left px-2 pb-10" onClick={()=>select('home')} aria-label="NomadOS overview"><Logo showBadge={false}/></button><p className="px-3 mb-3 text-xs font-semibold text-stone-500">Workspace</p><nav aria-label="Desktop workspace" className="space-y-1">{tabs.map(t=>item(t))}</nav><div className="mt-auto rounded-xl border border-stone-200 bg-stone-50 p-4"><p className="font-semibold text-xs">Made for life abroad.</p><p className="mt-1 text-xs text-stone-600">Plan, track and stay organized.</p></div></aside>
+ <div className="lg:hidden fixed inset-x-0 bottom-0 z-40 bg-white border-t border-stone-200 px-2 pb-[max(0.4rem,env(safe-area-inset-bottom))] pt-1">
+ {more&&<div className="absolute bottom-full left-2 right-2 mb-2 rounded-2xl border border-stone-200 bg-white p-3 shadow-lg"><div className="flex items-center justify-between px-2 pb-2"><h2 className="text-sm font-semibold">More tools</h2><button aria-label="Close more tools" onClick={()=>setMore(false)} className="p-2"><X size={18}/></button></div>{tabs.slice(4).map(t=>item(t))}</div>}
+ <nav aria-label="Mobile workspace" className="flex items-stretch gap-1 max-w-xl mx-auto">{tabs.slice(0,4).map(t=>item(t,true))}<button type="button" aria-expanded={more} onClick={()=>setMore(v=>!v)} className={'flex flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1 py-2 text-[11px] font-medium '+(more||tabs.slice(4).some(t=>t.id===activeTab)?'bg-orange-50 text-orange-800':'text-stone-600')}><Ellipsis size={20}/><span>More</span></button></nav>
+ </div></>;
 }
-
-export const Navigation: React.FC<NavigationProps> = ({ activeTab, onSelectTab }) => {
-  const tabs = [
-    { id: 'home', label: 'Dashboard', icon: Home },
-    { id: 'travel', label: 'Travel', icon: Plane, badge: '28d' },
-    { id: 'finance', label: 'Finance', icon: Wallet },
-    { id: 'ai', label: 'Intelligence', icon: Sparkles },
-    { id: 'explore', label: 'Explore', icon: Compass },
-    { id: 'social', label: 'Community', icon: MessageSquare, badge: '1' },
-    { id: 'me', label: 'Passport', icon: User },
-  ] as const;
-
-  return (
-    <div 
-      className="sticky z-40 px-3 sm:px-4 pointer-events-none w-full max-w-2xl mx-auto"
-      style={{ bottom: 'max(0.6rem, env(safe-area-inset-bottom, 0px))' }}
-    >
-      <nav
-        id="bottom-navigation-bar"
-        className="pointer-events-auto bg-white/95 backdrop-blur-md border border-stone-200/80 rounded-2xl shadow-lg p-1 sm:p-1.5 flex items-center justify-between gap-0.5 sm:gap-1 transition-all"
-      >
-        {tabs.map((tab) => {
-          const Icon = tab.icon;
-          const isActive = activeTab === tab.id;
-          const badge = 'badge' in tab ? tab.badge : null;
-          
-          const isAI = tab.id === 'ai';
-
-          return (
-            <button
-              key={tab.id}
-              id={`nav-tab-${tab.id}`}
-              onClick={() => onSelectTab(tab.id as any)}
-              className={`relative flex flex-col items-center justify-center flex-1 min-h-[46px] sm:min-h-[48px] py-1.5 px-1 rounded-xl transition-all duration-150 select-none cursor-pointer ${
-                isActive
-                  ? isAI ? 'bg-gradient-to-br from-orange-400 to-orange-600 text-white shadow-xs' : 'bg-stone-900 text-white shadow-xs'
-                  : isAI ? 'text-orange-500 hover:text-orange-600 hover:bg-orange-50' : 'text-stone-500 hover:text-stone-900 hover:bg-stone-100/70 active:bg-stone-100'
-              }`}
-            >
-              <div className="relative flex items-center justify-center">
-                <Icon
-                  strokeWidth={1.75}
-                  className={`w-[19px] h-[19px] sm:w-5 sm:h-5 transition-transform duration-150 ${
-                    isActive 
-                      ? 'text-white' 
-                      : isAI ? 'text-orange-500' : 'text-stone-500'
-                  }`}
-                />
-                
-                {/* Micro-badge */}
-                {badge && (
-                  <span
-                    className="absolute -top-1 -right-2.5 px-1.5 py-0.2 rounded-full text-[8.5px] sm:text-[9px] font-semibold tracking-tight shadow-xs bg-orange-500 text-white"
-                  >
-                    {badge}
-                  </span>
-                )}
-              </div>
-              <span
-                className={`text-[9.5px] sm:text-[10px] mt-1 tracking-tight leading-none truncate max-w-full font-medium ${
-                  isActive ? 'text-white font-semibold' : isAI ? 'text-orange-600' : 'text-stone-500'
-                }`}
-              >
-                {tab.label}
-              </span>
-            </button>
-          );
-        })}
-      </nav>
-    </div>
-  );
-};
-

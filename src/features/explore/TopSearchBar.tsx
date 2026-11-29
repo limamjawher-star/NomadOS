@@ -258,8 +258,8 @@ export const TopSearchBar: React.FC<TopSearchBarProps> = ({
             setQuery(e.target.value);
             if (!isOpen) setIsOpen(true);
           }}
-          placeholder="Search cafes, coworking, cities, visas, budgets..."
-          className="w-full bg-transparent text-xs font-medium text-slate-800 placeholder-slate-400 focus:outline-none"
+          aria-label="Search workspace" placeholder="Search…"
+          className="min-w-0 w-full bg-transparent text-xs font-medium text-slate-800 placeholder-slate-400 focus:outline-none"
         />
 
         {query ? (
