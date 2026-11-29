@@ -12,6 +12,9 @@ Deno.serve(async req=>{
  const auth=await fetch(url+'/auth/v1/user',{headers:{apikey:anon,Authorization:token},signal:AbortSignal.timeout(5000)});
  if(!auth.ok)return reply(401,{error:'Sign in required'});
  const user=await auth.json();if(!/^[0-9a-f-]{36}$/i.test(user.id)||user.is_anonymous===true||!user.email_confirmed_at)return reply(403,{error:'Confirmed account required'});
+ const mfa=await fetch(url+'/rest/v1/rpc/nomados_mfa_session_allowed',{method:'POST',headers:{apikey:anon,Authorization:token,'Content-Type':'application/json'},body:'{}',signal:AbortSignal.timeout(5000)});
+ if(!mfa.ok)return reply(503,{error:'Session security check unavailable'});
+ if(await mfa.json()!==true)return reply(403,{error:'Two-step verification required'});
  const text=await req.text();if(text.length>256)return reply(400,{error:'Invalid request'});
  const action=requestAction(JSON.parse(text));if(!action)return reply(400,{error:'Invalid action'});
  const headers={apikey:service,Authorization:'Bearer '+service,'Content-Type':'application/json'};
