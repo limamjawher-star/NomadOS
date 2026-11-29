@@ -1,4 +1,5 @@
-import { db } from '../lib/db';
+import { db, type SyncRecord } from '../lib/db';
+import type { Table } from 'dexie';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import { canAcknowledge, canPull, owned, payload, sameContent, type Snapshot, type SyncTable } from './syncPolicy';
 
@@ -11,7 +12,7 @@ const tables = [
   { name: 'financial_goals', local: db.goals },
   { name: 'tax_presence', local: db.taxPresence },
 ] as const;
-type Local = typeof tables[number]['local'];
+type Local = Table<SyncRecord, string>;
 // Every network operation is bound to the current authenticated owner.
 async function active(userId: string) {
   if (!isSupabaseConfigured || !navigator.onLine) return false;
@@ -85,7 +86,7 @@ async function pull(name: SyncTable, local: Local, userId: string) {
   }
 }
 async function pendingCount(userId:string) {
-  const counts=await Promise.all(tables.map(({local})=>local.where('user_id').equals(userId).filter(row=>row.sync_status!=='synced').count()));
+  const counts=await Promise.all(tables.map(({local})=>(local as unknown as Local).where('user_id').equals(userId).filter(row=>row.sync_status!=='synced').count()));
   return counts.reduce((a,b)=>a+b,0);
 }
 export class SyncService {
@@ -119,8 +120,8 @@ export class SyncService {
         let failed=false;
         for(const {name,local} of tables) {
           if(!await active(userId))return;
-          if(await push(name,local,userId))failed=true;
-          if(await pull(name,local,userId))failed=true;
+          if(await push(name,local as unknown as Local,userId))failed=true;
+          if(await pull(name,local as unknown as Local,userId))failed=true;
         }
         const remaining=await pendingCount(userId);
         this.publish(userId,{phase:failed||remaining?'attention':'synced',pending:remaining});
