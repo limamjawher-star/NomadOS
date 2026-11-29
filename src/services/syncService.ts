@@ -4,7 +4,7 @@ import { supabase } from '../lib/supabase';
 // Helper to push local changes to Supabase
 async function pushTableChanges(tableName: string, localTable: any, userId: string) {
   // 1. Get all pending inserts
-  const inserts = await localTable.where('sync_status').equals('pending_insert').toArray();
+  const inserts = await localTable.where('user_id').equals(userId).filter((row: SyncRecord) => row.sync_status === 'pending_insert').toArray();
   for (const item of inserts) {
     const { sync_status, ...rest } = item;
     const { error } = await supabase.from(tableName).insert(rest);
@@ -14,20 +14,20 @@ async function pushTableChanges(tableName: string, localTable: any, userId: stri
   }
 
   // 2. Get all pending updates
-  const updates = await localTable.where('sync_status').equals('pending_update').toArray();
+  const updates = await localTable.where('user_id').equals(userId).filter((row: SyncRecord) => row.sync_status === 'pending_update').toArray();
   for (const item of updates) {
     const { sync_status, ...rest } = item;
-    const { error } = await supabase.from(tableName).update(rest).eq('id', item.id);
+    const { error } = await supabase.from(tableName).update(rest).eq('id', item.id).eq('user_id', userId);
     if (!error) {
       await localTable.update(item.id, { sync_status: 'synced' });
     }
   }
 
   // 3. Get all pending deletes
-  const deletes = await localTable.where('sync_status').equals('pending_delete').toArray();
+  const deletes = await localTable.where('user_id').equals(userId).filter((row: SyncRecord) => row.sync_status === 'pending_delete').toArray();
   for (const item of deletes) {
     // Soft delete in Supabase
-    const { error } = await supabase.from(tableName).update({ deleted_at: new Date().toISOString() }).eq('id', item.id);
+    const { error } = await supabase.from(tableName).update({ deleted_at: new Date().toISOString() }).eq('id', item.id).eq('user_id', userId);
     if (!error) {
       await localTable.delete(item.id);
     }
@@ -47,6 +47,7 @@ async function pullTableChanges(tableName: string, localTable: any, userId: stri
   // Process incoming data
   for (const remoteItem of data) {
     const localItem = await localTable.get(remoteItem.id);
+    if (remoteItem.user_id !== userId || (localItem && localItem.user_id !== userId)) continue;
     if (!localItem) {
       // It's new from server (or we cleared local DB)
       if (!remoteItem.deleted_at) {
@@ -69,11 +70,16 @@ async function pullTableChanges(tableName: string, localTable: any, userId: stri
 }
 
 export class SyncService {
+  private static running = new Set<string>();
   static async syncAll(userId: string) {
-    if (!navigator.onLine) return; // Only sync if online
+    if (this.running.has(userId)) return;
+    this.running.add(userId);
+    try {
+    if (!navigator.onLine) return;
+    const {data} = await supabase.auth.getSession();
+    if (data.session?.user.id !== userId) return;
 
     const tables = [
-      { name: 'profiles', local: db.profiles },
       { name: 'trips', local: db.trips },
       { name: 'schengen_stays', local: db.schengenStays },
       { name: 'expenses', local: db.expenses },
@@ -84,11 +90,14 @@ export class SyncService {
 
     for (const table of tables) {
       try {
+        const {data} = await supabase.auth.getSession();
+        if (data.session?.user.id !== userId) return;
         await pushTableChanges(table.name, table.local, userId);
         await pullTableChanges(table.name, table.local, userId);
       } catch (err) {
         console.error(`Error syncing table ${table.name}`, err);
       }
     }
+    } finally { this.running.delete(userId); }
   }
 }

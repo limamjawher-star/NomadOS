@@ -18,7 +18,7 @@ describe('SchengenRules', () => {
     expect(res.alerts).toHaveLength(0);
   });
 
-  test('calculates correct days for a 30-day stay', () => {
+  test('calculates inclusive calendar days for a stay', () => {
     const profile = {
       schengenStays: [
         { entryDate: subDays(today, 40).toISOString(), exitDate: subDays(today, 10).toISOString() }
@@ -27,8 +27,8 @@ describe('SchengenRules', () => {
     } as unknown as IntelligenceProfile;
 
     const res = calculateSchengenUsage(profile);
-    expect(res.usedDays).toBe(30);
-    expect(res.remainingDays).toBe(60);
+    expect(res.usedDays).toBe(31);
+    expect(res.remainingDays).toBe(59);
     expect(res.alerts).toHaveLength(0);
   });
 
@@ -41,8 +41,8 @@ describe('SchengenRules', () => {
     } as unknown as IntelligenceProfile;
 
     const res = calculateSchengenUsage(profile);
-    expect(res.usedDays).toBe(80);
-    expect(res.remainingDays).toBe(10);
+    expect(res.usedDays).toBe(81);
+    expect(res.remainingDays).toBe(9);
     expect(res.alerts.some(a => a.id === 'schengen-warning')).toBe(true);
   });
 

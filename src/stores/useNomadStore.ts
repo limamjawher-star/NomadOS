@@ -1,5 +1,4 @@
 import { create } from 'zustand';
-import { persist, createJSONStorage } from 'zustand/middleware';
 import { INITIAL_NOMAD_DATA } from '../data/defaultData';
 import {
   NomadState,
@@ -42,17 +41,14 @@ interface NomadStore extends NomadState {
 }
 
 export const useNomadStore = create<NomadStore>()(
-  persist(
-    (set) => ({
+  (set) => ({
       ...INITIAL_NOMAD_DATA,
 
       updateUser: (updated) => set((state) => ({
         user: { ...state.user, ...updated }
       })),
 
-      upgradePro: (plan) => set((state) => ({
-        user: { ...state.user, isPro: true, subscriptionPlan: plan }
-      })),
+      upgradePro: (_plan) => {},
 
       signIn: (userData) => set((state) => ({
         user: { ...state.user, ...userData, id: userData.id || state.user.id }
@@ -180,10 +176,5 @@ export const useNomadStore = create<NomadStore>()(
 
       setStateData: (data) => set(data),
 
-    }),
-    {
-      name: 'nomados_state_v3',
-      storage: createJSONStorage(() => localStorage),
-    }
-  )
+    })
 );

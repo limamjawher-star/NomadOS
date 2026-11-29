@@ -2,7 +2,7 @@ name: NomadOS quality gate
 on:
   pull_request:
   push:
-    branches: [main, 'phase-1/**']
+    branches: [main, 'phase-1/**', 'phase-2-12/**']
 permissions:
   contents: read
 jobs:

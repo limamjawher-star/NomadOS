@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { X, Mail, Lock, User, AtSign, Loader2, ArrowRight, Shield, Check, AlertCircle } from 'lucide-react';
-import { supabase } from '../../lib/supabase';
+import { supabase, isSupabaseConfigured } from '../../lib/supabase';
 import { NomadUser } from '../../types';
 
 interface AuthModalProps {
@@ -28,6 +28,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, currentUs
     setStatusMsg(null);
 
     try {
+      if (!isSupabaseConfigured) throw new Error('Sign-in is unavailable until cloud configuration is completed.');
       if (isSignUp) {
         if (!name || !email || !password || !tag) {
           throw new Error('All fields are required.');
@@ -54,7 +55,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, currentUs
              email,
              tag: tag.startsWith('@') ? tag : `@${tag}`,
              isPro: false,
-             avatarUrl: `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=f97316&color=fff`
+             avatarUrl: ''
            });
         }
       } else {
@@ -76,7 +77,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, currentUs
            email: data.user.email,
            tag: data.user.user_metadata.tag || '@nomad',
            isPro: false,
-           avatarUrl: `https://ui-avatars.com/api/?name=${encodeURIComponent(data.user.user_metadata.first_name || 'U')}&background=f97316&color=fff`
+           avatarUrl: ''
         });
       }
     } catch (err: any) {
@@ -90,6 +91,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, currentUs
     setIsLoading(true);
     setStatusMsg(null);
     try {
+      if (!isSupabaseConfigured) throw new Error('Sign-in is unavailable until cloud configuration is completed.');
       const { error } = await supabase.auth.signInWithOAuth({
         provider: provider === 'google' ? 'google' : 'apple'
       });

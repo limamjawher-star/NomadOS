@@ -16,13 +16,19 @@ import { LandingPage } from './LandingPage';
 import { OfflineIndicator } from '../components/feedback/OfflineIndicator';
 
 import { useLiveQuery } from 'dexie-react-hooks';
-import { db } from '../lib/db';
+import { db, type LocalTrip, type LocalExpense, type LocalIncome, type LocalSchengenStay, type LocalTaxPresence, type LocalGoal } from '../lib/db';
 import { useAuth } from '../features/auth/AuthContext';
 import { AppServices } from '../services/appServices';
 import { SyncService } from '../services/syncService';
-import { MigrationService } from '../services/migrationService';
+import { LifeAbroadPanel } from '../features/life/LifeAbroadPanel';
+import { exportWorkspace } from '../utils/workspaceExport';
 
 export function App() {
+  const { user, isLoading } = useAuth();
+  if (isLoading) return <main role="status" className="min-h-screen grid place-items-center text-stone-600">Loading NomadOS…</main>;
+  return <Workspace key={user?.id ?? 'guest'} />;
+}
+function Workspace() {
   const storeState = useNomadStore();
   const { user: authUser, signOut } = useAuth();
   
@@ -38,36 +44,33 @@ export function App() {
     setTimeout(() => setToastMessage(null), 3000);
   };
 
-  // Run migration and sync when user logs in
+  // Never auto-import legacy shared storage into a new account.
   useEffect(() => {
-    if (authUser) {
-      setViewMode('app');
-      MigrationService.checkAndMigrate(authUser.id).then(() => {
-        SyncService.syncAll(authUser.id);
-      });
-    } else {
-      setViewMode('landing');
-    }
-  }, [authUser]);
+    if (!authUser) return;
+    const sync = () => { void SyncService.syncAll(authUser.id); };
+    sync();
+    window.addEventListener('online', sync);
+    return () => window.removeEventListener('online', sync);
+  }, [authUser?.id]);
 
   // Read data from Dexie
-  const liveTrips = useLiveQuery(() => db.trips.filter(x => !x.deleted_at).toArray(), []) || [];
-  const liveExpenses = useLiveQuery(() => db.expenses.filter(x => !x.deleted_at).toArray(), []) || [];
-  const liveIncomes = useLiveQuery(() => db.income.filter(x => !x.deleted_at).toArray(), []) || [];
-  const liveSchengen = useLiveQuery(() => db.schengenStays.filter(x => !x.deleted_at).toArray(), []) || [];
-  const liveTax = useLiveQuery(() => db.taxPresence.filter(x => !x.deleted_at).toArray(), []) || [];
-  const liveGoals = useLiveQuery(() => db.goals.filter(x => !x.deleted_at).toArray(), []) || [];
+  const liveTrips = useLiveQuery<LocalTrip[]>(() => authUser ? db.trips.where('user_id').equals(authUser.id).filter(x => !x.deleted_at).toArray() : Promise.resolve([]), [authUser?.id]) || [];
+  const liveExpenses = useLiveQuery<LocalExpense[]>(() => authUser ? db.expenses.where('user_id').equals(authUser.id).filter(x => !x.deleted_at).toArray() : Promise.resolve([]), [authUser?.id]) || [];
+  const liveIncomes = useLiveQuery<LocalIncome[]>(() => authUser ? db.income.where('user_id').equals(authUser.id).filter(x => !x.deleted_at).toArray() : Promise.resolve([]), [authUser?.id]) || [];
+  const liveSchengen = useLiveQuery<LocalSchengenStay[]>(() => authUser ? db.schengenStays.where('user_id').equals(authUser.id).filter(x => !x.deleted_at).toArray() : Promise.resolve([]), [authUser?.id]) || [];
+  const liveTax = useLiveQuery<LocalTaxPresence[]>(() => authUser ? db.taxPresence.where('user_id').equals(authUser.id).filter(x => !x.deleted_at).toArray() : Promise.resolve([]), [authUser?.id]) || [];
+  const liveGoals = useLiveQuery<LocalGoal[]>(() => authUser ? db.goals.where('user_id').equals(authUser.id).filter(x => !x.deleted_at).toArray() : Promise.resolve([]), [authUser?.id]) || [];
 
   // Re-map Dexie records back to expected UI types
   const state = {
     ...storeState,
-    user: authUser ? { ...storeState.user, id: authUser.id, name: authUser.user_metadata?.first_name || 'Nomad' } : storeState.user,
-    trips: liveTrips.map(t => ({ id: t.id, city: t.city, country: t.country, countryCode: t.country_code, arrivalDate: t.arrival_date, departureDate: t.departure_date, accommodationStatus: t.accommodation_status as any, housingCostUSD: t.housing_cost_usd, visaType: t.visa_type || '', timezone: t.timezone || 'UTC', coverUrl: t.cover_url, notes: t.notes })),
-    expenses: liveExpenses.map(e => ({ id: e.id, date: e.date, description: e.description, category: e.category as any, amount: e.amount, currency: e.currency, amountUSD: e.amount_usd, isDeductible: e.is_deductible, notes: e.notes, receiptUrl: e.receipt_url })),
-    incomes: liveIncomes.map(i => ({ id: i.id, source: i.source, type: i.type as any, monthlyAmountUSD: i.monthly_amount_usd, currency: i.currency, originalAmount: i.original_amount, clientCountry: i.client_country, taxable: i.taxable, notes: i.notes })),
-    schengenStays: liveSchengen.map(s => ({ id: s.id, country: s.country, countryCode: s.country_code, entryDate: s.entry_date, exitDate: s.exit_date, notes: s.notes })),
-    taxPresences: liveTax.map(t => ({ id: t.id, country: t.country, countryCode: t.country_code, daysSpent: t.days_spent, year: t.year, maxSafeDays: t.max_safe_days, maxDaysAllowed: t.max_days_allowed, taxResidencyRisk: t.tax_residency_risk as any, notes: t.notes })),
-    financialGoals: liveGoals.map(g => ({ id: g.id, title: g.title, targetUSD: g.target_usd, currentUSD: g.current_usd, deadline: g.deadline, category: g.category as any, imageUrl: g.image_url || '' }))
+    user: { ...storeState.user, ...(authUser ? { id: authUser.id, name: storeState.user.name || authUser.user_metadata?.first_name || 'Nomad' } : {}), isPro: false, subscriptionPlan: 'free' as const },
+    trips: !authUser ? storeState.trips : liveTrips.map(t => ({ id: t.id, city: t.city, country: t.country, countryCode: t.country_code, arrivalDate: t.arrival_date, departureDate: t.departure_date, accommodationStatus: t.accommodation_status as any, housingCostUSD: t.housing_cost_usd, visaType: t.visa_type || '', timezone: t.timezone || 'UTC', coverUrl: t.cover_url, notes: t.notes })),
+    expenses: !authUser ? storeState.expenses : liveExpenses.map(e => ({ id: e.id, date: e.date, description: e.description, category: e.category as any, amount: e.amount, currency: e.currency, amountUSD: e.amount_usd, isDeductible: e.is_deductible, notes: e.notes, receiptUrl: e.receipt_url })),
+    incomes: !authUser ? storeState.incomes : liveIncomes.map(i => ({ id: i.id, source: i.source, type: i.type as any, monthlyAmountUSD: i.monthly_amount_usd, currency: i.currency, originalAmount: i.original_amount, clientCountry: i.client_country, taxable: i.taxable, notes: i.notes })),
+    schengenStays: !authUser ? storeState.schengenStays : liveSchengen.map(s => ({ id: s.id, country: s.country, countryCode: s.country_code, entryDate: s.entry_date, exitDate: s.exit_date, notes: s.notes })),
+    taxPresences: !authUser ? storeState.taxPresences : liveTax.map(t => ({ id: t.id, country: t.country, countryCode: t.country_code, daysSpent: t.days_spent, year: t.year, maxSafeDays: t.max_safe_days, maxDaysAllowed: t.max_days_allowed, taxResidencyRisk: t.tax_residency_risk as any, notes: t.notes })),
+    financialGoals: !authUser ? storeState.financialGoals : liveGoals.map(g => ({ id: g.id, title: g.title, targetUSD: g.target_usd, currentUSD: g.current_usd, deadline: g.deadline, category: g.category as any, imageUrl: g.image_url || '' }))
   };
 
   // Handlers (writing to Dexie)
@@ -77,7 +80,7 @@ export function App() {
     showToast('Trip added!'); 
   };
   const handleDeleteTrip = async (id: any) => { 
-    if(authUser) { await AppServices.deleteTrip(id); SyncService.syncAll(authUser.id); }
+    if(authUser) { await AppServices.deleteTrip(authUser.id, id); SyncService.syncAll(authUser.id); }
     else storeState.deleteTrip(id);
     showToast('Trip deleted!'); 
   };
@@ -87,7 +90,7 @@ export function App() {
     showToast(`Expense logged: $${exp.amountUSD}`); 
   };
   const handleDeleteExpense = async (id: any) => { 
-    if(authUser) { await AppServices.deleteExpense(id); SyncService.syncAll(authUser.id); }
+    if(authUser) { await AppServices.deleteExpense(authUser.id, id); SyncService.syncAll(authUser.id); }
     else storeState.deleteExpense(id);
     showToast('Expense removed'); 
   };
@@ -97,7 +100,7 @@ export function App() {
     showToast(`Recorded stay in ${stay.country}`); 
   };
   const handleDeleteSchengenStay = async (id: any) => { 
-    if(authUser) { await AppServices.deleteSchengenStay(id); SyncService.syncAll(authUser.id); }
+    if(authUser) { await AppServices.deleteSchengenStay(authUser.id, id); SyncService.syncAll(authUser.id); }
     else storeState.deleteSchengenStay(id);
     showToast('Schengen stay entry removed'); 
   };
@@ -107,14 +110,14 @@ export function App() {
     showToast(`Income stream added: +$${inc.monthlyAmountUSD}/mo`); 
   };
   const handleDeleteIncome = async (id: any) => { 
-    if(authUser) { await AppServices.deleteIncome(id); SyncService.syncAll(authUser.id); }
+    if(authUser) { await AppServices.deleteIncome(authUser.id, id); SyncService.syncAll(authUser.id); }
     else storeState.deleteIncome(id);
     showToast('Income stream removed'); 
   };
   const handleUpdateGoal = async (id: any, amount: any) => { 
     if(authUser) { 
       const goal = liveGoals.find(g => g.id === id);
-      if(goal) await AppServices.updateGoal(id, Math.min(goal.current_usd + amount, goal.target_usd));
+      if(goal) await AppServices.updateGoal(authUser.id, id, Math.min(goal.current_usd + amount, goal.target_usd));
       SyncService.syncAll(authUser.id);
     }
     else storeState.updateGoal(id, amount);
@@ -137,13 +140,18 @@ export function App() {
   };
 
   const handleUpdateUser = (updated: any) => { storeState.updateUser(updated); showToast('Profile updated!'); };
-  const handleUpgradePro = (plan: any) => { storeState.upgradePro(plan); showToast('Upgraded to Pro!'); setIsPricingOpen(false); };
-  const handleAddCityToTrip = (city: any) => { storeState.addCityToTrip(city); setActiveTab('travel'); setViewMode('app'); showToast('Added city to trips!'); };
+  const handleUpgradePro = (_plan: any) => { showToast('Paid subscriptions are not available during beta.'); };
+  const handleAddCityToTrip = async (city: any) => {
+    const start = new Date(), end = new Date(start); end.setDate(end.getDate() + 7);
+    const date = (d: Date) => [d.getFullYear(), String(d.getMonth()+1).padStart(2,'0'), String(d.getDate()).padStart(2,'0')].join('-');
+    await handleAddTrip({ id: crypto.randomUUID(), city: city.name, country: city.country, countryCode: city.countryCode, arrivalDate: date(start), departureDate: date(end), accommodationStatus: 'Searching', housingCostUSD: 0, visaType: 'Unverified', timezone: 'UTC', coverUrl: city.imageUrl });
+    setActiveTab('travel'); setViewMode('app');
+  };
   const handleUpdateTaxBuffer = (pct: any) => { storeState.updateTaxBuffer(pct); showToast(`Tax reserve buffer updated to ${pct}%`); };
   const handleUpdateMonthlyBudget = (bdg: any) => { storeState.updateMonthlyBudget(bdg); showToast(`Monthly budget set to $${bdg}`); };
   
   const handleSignOut = async () => {
-    await signOut();
+    try { await signOut(); } catch { showToast('Sign out failed. Please retry.'); return; }
     storeState.signOut();
     setViewMode('landing');
     showToast('Signed out successfully');
@@ -169,8 +177,11 @@ export function App() {
       ) : (
         <div className="w-full min-h-screen bg-stone-50 flex flex-col">
           <TopHeader state={state as any} onNavigateTab={setActiveTab} onOpenPricing={() => setIsPricingOpen(true)} />
-          <main className="flex-1 w-full max-w-5xl mx-auto px-3 sm:px-4 py-4 sm:py-6 pb-24 sm:pb-28">
+          {!authUser && <div className="bg-orange-50 px-4 py-2 text-center text-xs text-stone-700">Guest preview · Changes are temporary. <button className="font-semibold underline" onClick={() => setIsAuthOpen(true)}>Sign in</button></div>}
+          <main className="flex-1 w-full max-w-6xl mx-auto px-3 sm:px-6 py-4 sm:py-6 pb-24 sm:pb-28">
             {activeTab === 'home' && <HomeDashboard state={state as any} onNavigateTab={setActiveTab} onOpenPricing={() => setIsPricingOpen(true)} onOpenOnboarding={() => setIsOnboardingOpen(true)} onToggleEventRSVP={storeState.toggleEventRSVP} onOpenCreateMeetup={() => setActiveTab('social')} />}
+            {activeTab === 'home' && <LifeAbroadPanel ownerId={authUser?.id} />}
+            {activeTab === 'me' && <section className="mb-4 rounded-2xl border border-stone-200 bg-white p-4"><h2 className="font-semibold">Your data</h2><p className="text-sm text-stone-600 my-2">Export a snapshot of your structured records. Keep the file private.</p><button className="rounded-xl bg-orange-500 px-4 py-2 text-sm font-semibold text-white" onClick={() => exportWorkspace(state)}>Export workspace JSON</button></section>}
             {activeTab === 'travel' && <TravelTab state={state as any} onAddTrip={handleAddTrip} onDeleteTrip={handleDeleteTrip} onAddSchengenStay={handleAddSchengenStay} onDeleteSchengenStay={handleDeleteSchengenStay} onAddExpense={handleAddExpense} onDeleteExpense={handleDeleteExpense} onUpdateTaxPresence={handleUpdateTaxPresence} onOpenPricing={() => setIsPricingOpen(true)} />}
             {activeTab === 'finance' && <FinanceTab state={state as any} onAddExpense={handleAddExpense} onDeleteExpense={handleDeleteExpense} onAddIncome={handleAddIncome} onDeleteIncome={handleDeleteIncome} onUpdateGoal={handleUpdateGoal} onAddGoal={handleAddGoal} onUpdateTaxBuffer={handleUpdateTaxBuffer} onUpdateMonthlyBudget={handleUpdateMonthlyBudget} onOpenPricing={() => setIsPricingOpen(true)} />}
             {activeTab === 'ai' && <AIConciergeTab state={state as any} onNavigateTab={setActiveTab} onOpenPricing={() => setIsPricingOpen(true)} isPro={state.user?.isPro || false} />}

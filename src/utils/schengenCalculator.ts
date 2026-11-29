@@ -1,3 +1,4 @@
+import { countRollingDays } from './presenceDays';
 import {
   parseISO,
   isWithinInterval,
@@ -91,6 +92,7 @@ export function calculateSchengen(
     };
   });
 
+  daysUsedInWindow = countRollingDays(stays, formattedRefDate);
   const daysRemainingInWindow = Math.max(0, 90 - daysUsedInWindow);
   const isOverstay = daysUsedInWindow > 90;
 
