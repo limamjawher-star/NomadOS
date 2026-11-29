@@ -28,6 +28,19 @@ jobs:
           mkdir -p /tmp/nomados-auth-stack
           cd /tmp/nomados-auth-stack
           supabase init
+          python3 - <<'PY'
+          from pathlib import Path
+          import re, tomllib
+          path = Path("supabase/config.toml")
+          config = path.read_text()
+          section = re.compile(r"(?m)^\[auth\.mfa\.totp\]\s*\n(?:(?!^\[)[\s\S])*")
+          replacement = "[auth.mfa.totp]\nenroll_enabled = true\nverify_enabled = true\n\n"
+          config = section.sub(lambda _: replacement, config, count=1) if section.search(config) else config + "\n" + replacement
+          parsed = tomllib.loads(config)
+          assert parsed["auth"]["mfa"]["totp"]["enroll_enabled"] is True
+          assert parsed["auth"]["mfa"]["totp"]["verify_enabled"] is True
+          path.write_text(config)
+          PY
           supabase start
           supabase status -o env > /tmp/nomados-auth-local.env
       - name: Apply clean schema and exercise real API isolation
