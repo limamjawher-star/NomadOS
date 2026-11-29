@@ -1,5 +1,6 @@
 import { TripValidationResult, IntelligenceAlert } from '../types';
 import { IntelligenceProfile } from '../engine/profileBuilder';
+import { validInterval } from '../../../utils/compliance';
 import { calculateSchengenUsage } from './SchengenRules';
 import { SCHENGEN_COUNTRIES } from '../../../utils/schengenCalculator';
 
@@ -7,6 +8,7 @@ export function validateTrip(profile: IntelligenceProfile, trip: any): TripValid
   const issues: IntelligenceAlert[] = [];
   let status: 'SAFE' | 'WARNING' | 'CONFLICT' = 'SAFE';
 
+  if(!validInterval(trip.arrivalDate,trip.departureDate)) return {status:'CONFLICT',issues:[{id:'invalid-dates',type:'itinerary',priority:'high',title:'Invalid dates',message:'Select valid arrival and departure dates.'}]};
   // 1. Check budget
   if (profile.budgetUSD > 0 && trip.housingCostUSD > profile.budgetUSD * 0.6) {
     status = 'WARNING';

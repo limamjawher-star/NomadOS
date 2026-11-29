@@ -88,7 +88,7 @@ export function calculateSchengen(
     return {
       date: dStr,
       isSchengenDay: isSchengen,
-      rollingCount: daysUsedInWindow,
+      rollingCount: countRollingDays(stays,dStr),
     };
   });
 

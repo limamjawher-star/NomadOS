@@ -30,6 +30,9 @@ import {
   NomadExpense,
   DayItineraryActivity
 } from '../../types';
+import { CompliancePanel } from './CompliancePanel';
+import { COUNTRY_OPTIONS,countryCodeFor,localToday,validInterval } from '../../utils/compliance';
+import { SCHENGEN_COUNTRIES } from '../../utils/schengenCalculator';
 import { MultiStopTripView } from './MultiStopTripView';
 import { DayItineraryView } from './DayItineraryView';
 import { CountryFlag } from '../../components/ui/CountryFlag';
@@ -79,11 +82,11 @@ export const TravelTab: React.FC<TravelTabProps> = ({
   // New Trip form state
   const [newCity, setNewCity] = useState('');
   const [newCountry, setNewCountry] = useState('');
-  const [newArrival, setNewArrival] = useState('2026-10-01');
-  const [newDeparture, setNewDeparture] = useState('2026-11-15');
+  const [newArrival, setNewArrival] = useState(localToday);
+  const [newDeparture, setNewDeparture] = useState(localToday);
   const [newHousingStatus, setNewHousingStatus] = useState<'Booked' | 'Searching' | 'Friends/Family' | 'Co-living'>('Searching');
   const [newHousingCost, setNewHousingCost] = useState(800);
-  const [newVisaType, setNewVisaType] = useState('Tourist Visa Waiver');
+  const [newVisaType, setNewVisaType] = useState('Unverified');
 
   // New Expense form state
   const [expDesc, setExpDesc] = useState('');
@@ -96,12 +99,12 @@ export const TravelTab: React.FC<TravelTabProps> = ({
 
   // Intelligence Engine Hook
   const profile = buildIntelligenceProfile(state as any);
-  const newTripCode = newCountry === 'Thailand' ? 'TH' : newCountry === 'Portugal' ? 'PT' : newCountry === 'Indonesia' ? 'ID' : newCountry === 'Mexico' ? 'MX' : 'FR';
+  const newTripCode = countryCodeFor(newCountry);
   const mockTrip = { id: 'temp', city: newCity, country: newCountry, countryCode: newTripCode, arrivalDate: newArrival, departureDate: newDeparture, accommodationStatus: newHousingStatus, housingCostUSD: newHousingCost, visaType: newVisaType };
-  const tripValidation = newCity && newArrival && newDeparture ? validateTrip(profile, mockTrip as any) : null;
+  const tripValidation = newCity && newTripCode && newArrival && newDeparture ? validateTrip(profile, mockTrip as any) : null;
   const [stayCode, setStayCode] = useState('PT');
-  const [stayEntry, setStayEntry] = useState('2026-09-01');
-  const [stayExit, setStayExit] = useState('2026-09-30');
+  const [stayEntry, setStayEntry] = useState(localToday);
+  const [stayExit, setStayExit] = useState(localToday);
 
   // Currency Converter state
   const [calcAmount, setCalcAmount] = useState<number>(100);
@@ -121,24 +124,16 @@ export const TravelTab: React.FC<TravelTabProps> = ({
     setCalcTo(temp);
   };
 
-  // Schengen calculations
-  const totalSchengenDays = state.schengenStays.reduce((sum, stay) => {
-    const d1 = new Date(stay.entryDate).getTime();
-    const d2 = new Date(stay.exitDate).getTime();
-    const diff = Math.max(1, Math.round((d2 - d1) / (1000 * 60 * 60 * 24)));
-    return sum + diff;
-  }, 0);
-
-  const daysRemaining = Math.max(0, 90 - totalSchengenDays);
-
+  const [travelError,setTravelError]=useState('');
   const handleSaveTrip = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newCity || !newCountry) return;
+    if (!newCity.trim() || !newTripCode || !validInterval(newArrival,newDeparture)) {setTravelError('Select a country and valid arrival and departure dates.');return;}
+    setTravelError('');
     onAddTrip({
       id: `trip-${Date.now()}`,
       city: newCity,
       country: newCountry,
-      countryCode: newCountry.slice(0, 2).toUpperCase(),
+      countryCode: newTripCode,
       arrivalDate: newArrival,
       departureDate: newDeparture,
       accommodationStatus: newHousingStatus,
@@ -172,6 +167,8 @@ export const TravelTab: React.FC<TravelTabProps> = ({
 
   const handleSaveSchengenStay = (e: React.FormEvent) => {
     e.preventDefault();
+    if(!validInterval(stayEntry,stayExit)||stayExit>localToday()||!SCHENGEN_COUNTRIES.some(c=>c.code===stayCode)){setTravelError('Select a Schengen country and valid historical dates.');return;}
+    setTravelError('');
     onAddSchengenStay({
       id: `stay-${Date.now()}`,
       country: stayCountry,
@@ -340,173 +337,7 @@ export const TravelTab: React.FC<TravelTabProps> = ({
       {/* ================= 3. VISAS & DOCS VIEW (Screenshot 2) ================= */}
       {subTab === 'visas' && (
         <div className="space-y-5">
-          {/* Sub-segment toggle: Visas | My Documents */}
-          <div className="flex bg-slate-100 p-1 rounded-xl border border-slate-200/80">
-            <button
-              onClick={() => setVisaSegment('visas')}
-              className={`flex-1 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                visaSegment === 'visas'
-                  ? 'bg-white text-slate-900 shadow-xs'
-                  : 'text-slate-500 hover:text-slate-800'
-              }`}
-            >
-              Visas & Entry Permits
-            </button>
-            <button
-              onClick={() => setVisaSegment('documents')}
-              className={`flex-1 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                visaSegment === 'documents'
-                  ? 'bg-white text-slate-900 shadow-xs'
-                  : 'text-slate-500 hover:text-slate-800'
-              }`}
-            >
-              Vault Documents
-            </button>
-          </div>
-
-          <p className="text-xs text-slate-500 font-normal">
-            Monitor real-time visa validity, Schengen 90/180 countdowns, and travel compliance.
-          </p>
-
-          {/* 3 Status Cards Grid matching Screenshot 2 */}
-          <div className="grid grid-cols-3 gap-2.5 text-center">
-            <div className="bg-white rounded-xl p-3.5 border border-stone-200/90 shadow-xs">
-              <span className="text-[10px] font-medium uppercase tracking-wider text-orange-600 block">Active</span>
-              <span className="text-2xl font-semibold text-stone-900 font-display">2</span>
-            </div>
-            <div className="bg-white rounded-xl p-3.5 border border-stone-200/90 shadow-xs">
-              <span className="text-[10px] font-medium uppercase tracking-wider text-amber-600 block">Expiring</span>
-              <span className="text-2xl font-semibold text-stone-900 font-display">1</span>
-            </div>
-            <div className="bg-white rounded-xl p-3.5 border border-stone-200/90 shadow-xs">
-              <span className="text-[10px] font-medium uppercase tracking-wider text-emerald-600 block">Overstay Risk</span>
-              <span className="text-2xl font-semibold text-stone-900 font-display">0</span>
-            </div>
-          </div>
-
-          {/* Urgent banner */}
-          <div className="p-3.5 bg-rose-50 border border-rose-200/90 rounded-xl flex items-center justify-between text-xs">
-            <div className="flex items-center gap-2.5">
-              <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" strokeWidth={1.75} />
-              <div>
-                <span className="font-semibold text-rose-950 block">Indonesia: 2 days left</span>
-                <span className="text-[11px] text-rose-700 font-normal">Expires soon on 2026-04-06</span>
-              </div>
-            </div>
-            <span className="text-[10px] font-medium text-rose-700 bg-rose-100/90 px-2.5 py-1 rounded-full border border-rose-200">
-              Extend / Exit
-            </span>
-          </div>
-
-          {/* Pending docs card */}
-          <div className="p-4 bg-orange-50/80 border border-orange-200/90 rounded-xl flex items-center justify-between shadow-xs">
-            <div className="space-y-0.5">
-              <div className="flex items-center gap-2">
-                <FileText className="w-4 h-4 text-orange-600 shrink-0" strokeWidth={1.75} />
-                <h5 className="font-semibold text-orange-950 text-xs uppercase tracking-wider font-display">
-                  6 PENDING across 3 visa(s)
-                </h5>
-              </div>
-              <p className="text-[11px] text-orange-700 font-normal">
-                Proof of onward travel, vaccination cert, bank statement
-              </p>
-            </div>
-            <ChevronRight className="w-4 h-4 text-orange-700" strokeWidth={1.75} />
-          </div>
-
-          {/* Schengen 90/180 Calculator Box */}
-          <div className="bg-white rounded-xl p-5 border border-stone-200/90 shadow-xs space-y-3">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <CountryFlag code="EU" name="European Union" size="xs" />
-                <h4 className="text-sm font-semibold text-stone-900 font-display">Schengen 90/180 Calculator</h4>
-              </div>
-              <span className="px-2.5 py-0.5 bg-orange-500 text-white font-medium text-xs rounded-full">
-                90/180
-              </span>
-            </div>
-
-            <div className="flex items-baseline justify-between text-xs">
-              <span className="text-base font-semibold text-emerald-600 font-display">{daysRemaining} Days left</span>
-              <span className="text-stone-500 font-medium">{totalSchengenDays}/90 used</span>
-            </div>
-
-            <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
-              <div 
-                className="h-full bg-emerald-500 rounded-full transition-all duration-500" 
-                style={{ width: `${Math.min(100, (totalSchengenDays / 90) * 100)}%` }}
-              />
-            </div>
-
-            <div className="pt-1 flex items-center justify-between text-xs text-slate-400">
-              <span className="font-normal">Next rolling reset in 48 days</span>
-              <button
-                onClick={() => setIsAddSchengenOpen(true)}
-                className="text-orange-600 hover:text-orange-700 font-semibold flex items-center gap-1 cursor-pointer"
-              >
-                + Log Entry Date
-              </button>
-            </div>
-          </div>
-
-          {/* List of Active Visas */}
-          <div className="space-y-3 pt-1">
-            <h4 className="text-xs font-semibold uppercase text-slate-400 tracking-wider">
-              Tracked Visas
-            </h4>
-
-            {/* Indonesia */}
-            <div className="bg-white rounded-xl p-4 border border-slate-200/90 shadow-xs space-y-2">
-              <div className="flex items-start justify-between">
-                <div className="flex items-center gap-2.5">
-                  <CountryFlag code="ID" name="Indonesia" size="md" />
-                  <div>
-                    <h5 className="font-semibold text-slate-900 text-sm font-display">Indonesia</h5>
-                    <p className="text-xs text-slate-500 font-normal">Visa on Arrival (B213)</p>
-                  </div>
-                </div>
-                <span className="px-2 py-0.5 bg-rose-50 text-rose-700 font-medium text-[11px] rounded-full border border-rose-200">
-                  2d left
-                </span>
-              </div>
-              <p className="text-xs text-slate-500 font-normal">
-                Entry: 2026-04-06 · <strong className="font-semibold text-slate-700">28/30 days used</strong>
-              </p>
-              <div className="p-2.5 bg-slate-50 rounded-lg text-xs text-slate-600 font-normal">
-                2d left — consider extension or exit to avoid overstay penalty.
-              </div>
-            </div>
-
-            {/* Thailand */}
-            <div className="bg-white rounded-xl p-4 border border-slate-200/90 shadow-xs space-y-2">
-              <div className="flex items-start justify-between">
-                <div className="flex items-center gap-2.5">
-                  <CountryFlag code="TH" name="Thailand" size="md" />
-                  <div>
-                    <h5 className="font-semibold text-slate-900 text-sm font-display">Thailand</h5>
-                    <p className="text-xs text-slate-500 font-normal">Visa Exemption (Tourist - 30 days)</p>
-                  </div>
-                </div>
-                <span className="px-2 py-0.5 bg-emerald-50 text-emerald-700 font-medium text-[11px] rounded-full border border-emerald-200">
-                  Ready
-                </span>
-              </div>
-              <p className="text-xs text-slate-500 font-normal">
-                Entry scheduled: 2026-06-18 · Valid until 2026-07-18
-              </p>
-            </div>
-          </div>
-
-          {/* Floating Action Button */}
-          <div className="flex justify-end pt-2">
-            <button
-              onClick={() => setIsAddTripOpen(true)}
-              className="w-12 h-12 rounded-full bg-orange-500 hover:bg-orange-600 text-white shadow-md shadow-orange-500/20 flex items-center justify-center transition-all transform active:scale-95 cursor-pointer"
-              title="Add Visa or Document"
-            >
-              <Plus className="w-6 h-6" strokeWidth={1.75} />
-            </button>
-          </div>
+          <CompliancePanel state={state} onLogStay={()=>{setTravelError('');setIsAddSchengenOpen(true);}} onDeleteStay={onDeleteSchengenStay}/>
         </div>
       )}
 
@@ -841,7 +672,7 @@ export const TravelTab: React.FC<TravelTabProps> = ({
       {/* Add Trip Modal */}
       {isAddTripOpen && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <form onSubmit={handleSaveTrip} className="bg-white rounded-xl p-6 max-w-md w-full shadow-xl border border-stone-200 space-y-4 animate-in fade-in">
+          <form onSubmit={handleSaveTrip} className="bg-white rounded-xl p-6 max-w-md w-full max-h-[90vh] overflow-auto shadow-xl border border-stone-200 space-y-4 animate-in fade-in">{travelError&&<p role="alert" className="text-xs text-red-700">{travelError}</p>}
             <div className="flex items-center justify-between">
               <h3 className="font-semibold text-stone-900 text-base">Add Trip Destination</h3>
               <button
@@ -862,8 +693,8 @@ export const TravelTab: React.FC<TravelTabProps> = ({
                   onClick={() => {
                     if (state.currentCity) {
                       const parts = state.currentCity.split(',').map(s => s.trim());
-                      setNewCity(parts[0] || 'Bali');
-                      setNewCountry(parts[1] || 'Indonesia');
+                      setNewCity(parts[0] || '');
+                      setNewCountry(parts[1] || '');
                       setNewArrival(new Date().toISOString().split('T')[0]);
                     }
                   }}
@@ -889,7 +720,7 @@ export const TravelTab: React.FC<TravelTabProps> = ({
                       setNewCity(preset.city);
                       setNewCountry(preset.country);
                       setNewHousingCost(preset.cost);
-                      setNewVisaType(preset.visa);
+                      setNewVisaType('Unverified');
                     }}
                     className="px-2.5 py-1 rounded-full bg-stone-100 hover:bg-orange-50 hover:text-orange-700 text-stone-700 text-[11px] font-medium border border-stone-200 transition-colors flex items-center gap-1 cursor-pointer"
                   >
@@ -914,14 +745,7 @@ export const TravelTab: React.FC<TravelTabProps> = ({
               </div>
               <div>
                 <label className="block text-xs font-semibold text-stone-700 mb-1">Country</label>
-                <input
-                  type="text"
-                  required
-                  value={newCountry}
-                  onChange={(e) => setNewCountry(e.target.value)}
-                  placeholder="e.g. Mexico"
-                  className="w-full px-3.5 py-2 rounded-xl border border-stone-200 text-xs font-normal focus:outline-none focus:border-orange-500"
-                />
+                <select required value={newCountry} onChange={e=>setNewCountry(e.target.value)} className="w-full px-3.5 py-2 rounded-xl border border-stone-200 text-xs"><option value="">Select country</option>{COUNTRY_OPTIONS.map(c=><option key={c.code} value={c.name}>{c.name}</option>)}</select>
               </div>
             </div>
 
@@ -1061,7 +885,7 @@ export const TravelTab: React.FC<TravelTabProps> = ({
       {/* Add Schengen Stay Modal */}
       {isAddSchengenOpen && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <form onSubmit={handleSaveSchengenStay} className="bg-white rounded-xl p-6 max-w-md w-full shadow-xl border border-stone-200 space-y-4 animate-in fade-in">
+          <form onSubmit={handleSaveSchengenStay} className="bg-white rounded-xl p-6 max-w-md w-full shadow-xl border border-stone-200 space-y-4 animate-in fade-in">{travelError&&<p role="alert" className="text-xs text-red-700">{travelError}</p>}<p className="text-xs text-stone-600">Record only days subject to the standard short-stay calculation.</p>
             <div className="flex items-center justify-between">
               <h3 className="font-semibold text-stone-900 text-base">Record Schengen Entry</h3>
               <button
@@ -1075,14 +899,7 @@ export const TravelTab: React.FC<TravelTabProps> = ({
 
             <div>
               <label className="block text-xs font-semibold text-stone-700 mb-1">Country</label>
-              <input
-                type="text"
-                required
-                value={stayCountry}
-                onChange={(e) => setStayCountry(e.target.value)}
-                placeholder="e.g. Portugal, Spain, France"
-                className="w-full px-3.5 py-2 rounded-xl border border-stone-200 text-xs font-normal focus:outline-none focus:border-orange-500"
-              />
+              <select required value={stayCode} onChange={e=>{const c=SCHENGEN_COUNTRIES.find(c=>c.code===e.target.value);if(c){setStayCountry(c.name);setStayCode(c.code);}}} className="w-full px-3.5 py-2 rounded-xl border border-stone-200 text-xs">{SCHENGEN_COUNTRIES.map(c=><option key={c.code} value={c.code}>{c.name}</option>)}</select>
             </div>
 
             <div className="grid grid-cols-2 gap-3">
