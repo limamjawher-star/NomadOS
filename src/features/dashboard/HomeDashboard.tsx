@@ -7,8 +7,8 @@ import {localToday} from '../../utils/compliance';
 import {countRollingDays} from '../../utils/presenceDays';
 import {SCHENGEN_COUNTRIES} from '../../utils/schengenCalculator';
 import type {WorkspaceTab} from '../../components/navigation/Navigation';
-interface Props{state:NomadState;onNavigateTab:(tab:WorkspaceTab)=>void;onOpenPricing:()=>void;onOpenOnboarding:()=>void;onToggleEventRSVP:(eventId:string)=>void;onOpenCreateMeetup:()=>void;onOpenCompliance:()=>void;onOpenNewTrip:()=>void}
-export function HomeDashboard({state,onNavigateTab,onOpenOnboarding,onOpenCompliance,onOpenNewTrip}:Props){
+interface Props{reminderCount?:number;state:NomadState;onNavigateTab:(tab:WorkspaceTab)=>void;onOpenPricing:()=>void;onOpenOnboarding:()=>void;onToggleEventRSVP:(eventId:string)=>void;onOpenCreateMeetup:()=>void;onOpenCompliance:()=>void;onOpenNewTrip:()=>void}
+export function HomeDashboard({state,onNavigateTab,onOpenOnboarding,onOpenCompliance,onOpenNewTrip,reminderCount=0}:Props){
  const today=localToday(),m=workspaceMetrics(state,today);
  const stays=state.schengenStays.filter(s=>SCHENGEN_COUNTRIES.some(c=>c.code===s.countryCode));
  const used=countRollingDays(stays,today),next=m.upcoming[0]||m.active[0];
@@ -29,6 +29,7 @@ export function HomeDashboard({state,onNavigateTab,onOpenOnboarding,onOpenCompli
  <button className="nd-action-row" onClick={onOpenCompliance}><span className="nd-icon"><ShieldCheck size={20}/></span><span className="flex-1 text-left"><strong>Review travel compliance</strong><small>{used>90?'Recorded short-stay count above 90 · review dates':'Log stays, check passport dates and track permit renewals'}</small></span><ArrowRight size={17}/></button>
  <button className="nd-action-row" onClick={()=>onNavigateTab('finance')}><span className="nd-icon"><Wallet size={20}/></span><span className="flex-1 text-left"><strong>Manage your finances</strong><small>Record expenses and review your monthly budget</small></span><ArrowRight size={17}/></button>
  </div></section>
+ <section className="nd-card"><div className="nd-section-head"><h2>Today's reminders</h2><button className="nd-link" onClick={()=>onNavigateTab('alerts')}>Review <ArrowRight size={15}/></button></div><p className="nd-metric">{reminderCount}</p><p className="text-xs text-stone-600">From available records and saved preferences · refresh sources in Notifications.</p></section>
  <section className="nd-card"><div className="nd-section-head"><h2>Smart recommendations</h2><button className="nd-link" onClick={()=>onNavigateTab('ai')}>Intelligence <ArrowRight size={15}/></button></div><p className="text-xs text-stone-600 mb-2">Based on available records · calculated locally.</p>{workspaceAdvice(state,today).slice(0,2).map(a=><button key={a.title} className="nd-action-row border-t border-stone-100" onClick={()=>onNavigateTab(a.tab)}><span className="flex-1 text-left"><strong>{a.title}</strong><small>{a.detail}</small></span><ArrowRight size={17}/></button>)}</section>
  <section className="nd-card"><div className="nd-section-head"><h2>Life abroad</h2><ClipboardList size={20} className="text-orange-700"/></div><p className="text-sm text-stone-600 mb-4">Organize your next move, housing, budget and arrival deadlines.</p><button className="nd-primary" onClick={()=>onNavigateTab('life')}>Open relocation planner <ArrowRight size={17}/></button></section>
  </div>

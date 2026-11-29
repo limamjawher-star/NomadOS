@@ -1,6 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { useNomadStore } from '../stores/useNomadStore';
 import { Navigation } from '../components/navigation/Navigation';
+import {useReminders} from '../features/notifications/useReminders';
+import {buildReminders} from '../features/notifications/reminderModel';
+import {NotificationCenter} from '../features/notifications/NotificationCenter';
+import {localToday} from '../utils/compliance';
 import { HomeDashboard } from '../features/dashboard/HomeDashboard';
 import { ExploreTab } from '../features/explore/ExploreTab';
 import { ProfileTab } from '../features/profile/ProfileTab';
@@ -39,9 +43,12 @@ function Workspace() {
   const storeState = useNomadStore();
   const { user: authUser, signOut, savePreferences } = useAuth();
   const financeController=useFinanceSettings(authUser?.id);
+  const reminderController=useReminders(authUser?.id);
+  const [today,setToday]=useState(localToday);
+  useEffect(()=>{const timer=window.setInterval(()=>setToday(localToday()),60000);return()=>window.clearInterval(timer);},[]);
   const preferences = safePreferences(authUser?.user_metadata.nomados_preferences);
   
-  const [activeTab, setActiveTab] = useState<'home'|'travel'|'finance'|'explore'|'social'|'me'|'ai'|'life'|'vault'>('home');
+  const [activeTab, setActiveTab] = useState<'home'|'travel'|'finance'|'explore'|'social'|'me'|'ai'|'life'|'vault'|'alerts'>('home');
   const [travelStart,setTravelStart]=useState<'trips'|'visas'>('trips');
   const [newTripRequest,setNewTripRequest]=useState(0);
   const navigate=(tab:typeof activeTab)=>{setTravelStart('trips');setNewTripRequest(0);setActiveTab(tab);window.scrollTo({top:0,behavior:'instant'});};
@@ -92,6 +99,7 @@ function Workspace() {
     financialGoals: !authUser ? storeState.financialGoals : liveGoals.map(g => ({ id: g.id, title: g.title, targetUSD: g.target_usd, currentUSD: g.current_usd, deadline: g.deadline, category: g.category as any, imageUrl: g.image_url || '' }))
   };
 
+  const reminders=buildReminders(state as any,reminderController.settings,financeController.settings.recurring,reminderController.plan,reminderController.docs,today);
   // Handlers (writing to Dexie)
   const handleAddTrip = async (trip: any) => { 
     if(authUser) { await AppServices.addTrip(authUser.id, trip); SyncService.syncAll(authUser.id); }
@@ -195,13 +203,14 @@ function Workspace() {
         </main>
       ) : (
         <div className="nomados-workspace w-full min-h-screen flex flex-col lg:pl-60">
-          <TopHeader state={state as any} activeTab={activeTab} onNavigateTab={navigate} onOpenPricing={() => setIsPricingOpen(true)} />
+          <TopHeader reminderCount={reminders.length} state={state as any} activeTab={activeTab} onNavigateTab={navigate} onOpenPricing={() => setIsPricingOpen(true)} />
           {authUser && <SyncStatus userId={authUser.id} />}
           {!authUser && <div className="bg-orange-50 px-4 py-2 text-center text-xs text-stone-700">Guest preview · Changes are temporary. <button className="font-semibold underline" onClick={() => setIsAuthOpen(true)}>Sign in</button></div>}
           <main id="workspace-content" className="flex-1 w-full max-w-[1440px] mx-auto min-w-0 px-4 sm:px-7 xl:px-10 pt-6 sm:pt-8 pb-28 lg:pb-12">
-            {activeTab === 'home' && <HomeDashboard state={state as any} onOpenCompliance={()=>{setNewTripRequest(0);setTravelStart('visas');setActiveTab('travel');window.scrollTo(0,0);}} onOpenNewTrip={()=>{setTravelStart('trips');setNewTripRequest(n=>n+1);setActiveTab('travel');window.scrollTo(0,0);}} onNavigateTab={navigate} onOpenPricing={() => setIsPricingOpen(true)} onOpenOnboarding={() => setIsOnboardingOpen(true)} onToggleEventRSVP={storeState.toggleEventRSVP} onOpenCreateMeetup={() => setActiveTab('social')} />}
+            {activeTab === 'home' && <HomeDashboard reminderCount={reminders.length} state={state as any} onOpenCompliance={()=>{setNewTripRequest(0);setTravelStart('visas');setActiveTab('travel');window.scrollTo(0,0);}} onOpenNewTrip={()=>{setTravelStart('trips');setNewTripRequest(n=>n+1);setActiveTab('travel');window.scrollTo(0,0);}} onNavigateTab={navigate} onOpenPricing={() => setIsPricingOpen(true)} onOpenOnboarding={() => setIsOnboardingOpen(true)} onToggleEventRSVP={storeState.toggleEventRSVP} onOpenCreateMeetup={() => setActiveTab('social')} />}
             <div hidden={activeTab !== 'life'}><RelocationWorkspace ownerId={authUser?.id} onSignIn={()=>setIsAuthOpen(true)}/></div>
-            {activeTab === 'travel' && <TravelTab key={travelStart+newTripRequest} initialSection={travelStart} initialAddTrip={newTripRequest>0} state={state as any} onAddTrip={handleAddTrip} onDeleteTrip={handleDeleteTrip} onAddSchengenStay={handleAddSchengenStay} onDeleteSchengenStay={handleDeleteSchengenStay} onAddExpense={handleAddExpense} onDeleteExpense={handleDeleteExpense} onUpdateTaxPresence={handleUpdateTaxPresence} onOpenPricing={() => setIsPricingOpen(true)} />}
+            {activeTab === 'travel' && <TravelTab onOpenReminders={()=>navigate('alerts')} key={travelStart+newTripRequest} initialSection={travelStart} initialAddTrip={newTripRequest>0} state={state as any} onAddTrip={handleAddTrip} onDeleteTrip={handleDeleteTrip} onAddSchengenStay={handleAddSchengenStay} onDeleteSchengenStay={handleDeleteSchengenStay} onAddExpense={handleAddExpense} onDeleteExpense={handleDeleteExpense} onUpdateTaxPresence={handleUpdateTaxPresence} onOpenPricing={() => setIsPricingOpen(true)} />}
+            <div hidden={activeTab!=='alerts'}><NotificationCenter controller={reminderController} items={reminders} owner={authUser?.id} onNavigate={navigate}/></div>
             {activeTab === 'vault' && <DocumentVault owner={authUser?.id} onSignIn={()=>setIsAuthOpen(true)}/>}
             {activeTab === 'finance' && <FinanceTab financeController={financeController} state={state as any} onAddExpense={handleAddExpense} onDeleteExpense={handleDeleteExpense} onAddIncome={handleAddIncome} onDeleteIncome={handleDeleteIncome} onUpdateGoal={handleUpdateGoal} onAddGoal={handleAddGoal} onUpdateTaxBuffer={handleUpdateTaxBuffer} onUpdateMonthlyBudget={handleUpdateMonthlyBudget} onOpenPricing={() => setIsPricingOpen(true)} />}
             {activeTab === 'ai' && <AIConciergeTab onSignIn={()=>setIsAuthOpen(true)} state={state as any} onNavigateTab={setActiveTab} onOpenPricing={() => setIsPricingOpen(true)} isPro={state.user?.isPro || false} />}

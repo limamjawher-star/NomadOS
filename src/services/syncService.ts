@@ -1,7 +1,7 @@
 import { db, type SyncRecord } from '../lib/db';
 import type { Table } from 'dexie';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
-import { canAcknowledge, canPull, owned, payload, sameContent, type Snapshot, type SyncTable } from './syncPolicy';
+import { canAcknowledge, canPull, owned, payload, sameContent, canPushUpdate, afterAcknowledgedEdit, type Snapshot, type SyncTable } from './syncPolicy';
 
 export type SyncState = { phase: 'idle'|'syncing'|'offline'|'synced'|'attention'; pending: number };
 const tables = [
@@ -25,9 +25,8 @@ async function acknowledge(name: SyncTable, local: Local, sent: Snapshot, remote
     const current = await local.get(sent.id) as unknown as Snapshot | undefined;
     if (canAcknowledge(name,current,sent,userId)) {
       await (local as any).put({...payload(name,remote),sync_status:'synced'});
-    } else if (current && owned(current,userId) && sent.sync_status==='pending_insert' && current.sync_status==='pending_insert') {
-      // A newer local edit happened while the insert was in flight. Preserve it.
-      await (local as any).update(current.id,{sync_status:'pending_update'});
+    } else if (current && owned(current,userId) && current.sync_status!=='synced' && (current.base_updated_at===sent.base_updated_at || sent.sync_status==='pending_insert'&&current.sync_status==='pending_insert')) {
+      await (local as any).put(afterAcknowledgedEdit(current,remote));
     }
   });
 }
@@ -43,7 +42,7 @@ async function push(name: SyncTable, local: Local, userId: string) {
       if (remote && !owned(remote,userId)) throw new Error('Owner mismatch');
       // Retry a write that was already applied but not acknowledged locally.
       if (remote && sameContent(name,remote,sent)) { await acknowledge(name,local,sent,remote,userId); continue; }
-      if (remote && (remote.deleted_at || Date.parse(remote.updated_at)>Date.parse(sent.updated_at))) throw new Error('Remote conflict');
+      if (remote && !canPushUpdate(sent,remote,userId)) throw new Error('Remote conflict or unknown base version');
       if (!await active(userId)) return true;
       let result;
       if (sent.sync_status==='pending_insert' && !remote) {
@@ -102,6 +101,30 @@ export class SyncService {
   private static publish(userId:string,state:SyncState) {
     this.states.set(userId,state);
     this.listeners.get(userId)?.forEach(fn=>fn(state));
+  }
+  static async pendingRows(userId:string){
+    const result=await Promise.all(tables.map(async ({name,local})=>({name,rows:await (local as unknown as Local).where('user_id').equals(userId).filter(r=>r.sync_status!=='synced').toArray() as unknown as Snapshot[]})));
+    return result.flatMap(({name,rows})=>rows.map(row=>({name,row})));
+  }
+  static async reviewRemote(userId:string,name:SyncTable,id:string){
+    if(!await active(userId))throw Error('Connect and sign in to review cloud records.');
+    const r=await supabase.from(name).select('*').eq('id',id).eq('user_id',userId).maybeSingle();
+    if(r.error||!await active(userId))throw Error('Cloud record unavailable.');
+    if(r.data&&!owned(r.data as Snapshot,userId))throw Error('Owner mismatch');
+    return r.data as Snapshot|null;
+  }
+  static async acceptCloud(userId:string,name:SyncTable,sent:Snapshot,reviewed:Snapshot){
+    const table=tables.find(t=>t.name===name);if(!table||!owned(sent,userId)||!owned(reviewed,userId)||sent.id!==reviewed.id)throw Error('Record mismatch');
+    if(this.jobs.has(userId))throw Error('Sync is running. Retry when idle.');
+    const remote=await this.reviewRemote(userId,name,sent.id);
+    if(!remote||remote.updated_at!==reviewed.updated_at||!sameContent(name,remote,reviewed))throw Error('Cloud record changed. Review again.');
+    const local=table.local as unknown as Local;
+    await db.transaction('rw',local,async()=>{
+      const current=await local.get(sent.id) as unknown as Snapshot|undefined;
+      if(!canAcknowledge(name,current,sent,userId)||current?.base_updated_at!==sent.base_updated_at)throw Error('Local record changed. Review again.');
+      await (local as any).put({...payload(name,remote),sync_status:'synced'});
+    });
+    void this.syncAll(userId);
   }
   static syncAll(userId:string):Promise<void> {
     const current=this.jobs.get(userId);

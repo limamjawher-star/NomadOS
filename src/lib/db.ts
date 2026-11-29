@@ -6,6 +6,7 @@ export interface SyncRecord {
   created_at: string;
   updated_at: string;
   deleted_at: string | null;
+  base_updated_at?: string;
   sync_status: 'synced' | 'pending_insert' | 'pending_update' | 'pending_delete';
 }
 
