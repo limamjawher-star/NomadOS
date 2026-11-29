@@ -5,7 +5,6 @@ import {workspaceMetrics,usd} from '../../utils/workspaceMetrics';
 import {localToday} from '../../utils/compliance';
 import {countRollingDays} from '../../utils/presenceDays';
 import {SCHENGEN_COUNTRIES} from '../../utils/schengenCalculator';
-import {LifeAbroadPanel} from '../life/LifeAbroadPanel';
 import type {WorkspaceTab} from '../../components/navigation/Navigation';
 interface Props{state:NomadState;onNavigateTab:(tab:WorkspaceTab)=>void;onOpenPricing:()=>void;onOpenOnboarding:()=>void;onToggleEventRSVP:(eventId:string)=>void;onOpenCreateMeetup:()=>void;onOpenCompliance:()=>void;onOpenNewTrip:()=>void}
 export function HomeDashboard({state,onNavigateTab,onOpenOnboarding,onOpenCompliance,onOpenNewTrip}:Props){
@@ -29,7 +28,7 @@ export function HomeDashboard({state,onNavigateTab,onOpenOnboarding,onOpenCompli
  <button className="nd-action-row" onClick={onOpenCompliance}><span className="nd-icon"><ShieldCheck size={20}/></span><span className="flex-1 text-left"><strong>Review travel compliance</strong><small>{used>90?'Recorded short-stay count above 90 · review dates':'Log stays, check passport dates and track permit renewals'}</small></span><ArrowRight size={17}/></button>
  <button className="nd-action-row" onClick={()=>onNavigateTab('finance')}><span className="nd-icon"><Wallet size={20}/></span><span className="flex-1 text-left"><strong>Manage your finances</strong><small>Record expenses and review your monthly budget</small></span><ArrowRight size={17}/></button>
  </div></section>
- <LifeAbroadPanel ownerId={state.user.id==='user-new'?undefined:state.user.id}/>
+ <section className="nd-card"><div className="nd-section-head"><h2>Life abroad</h2><ClipboardList size={20} className="text-orange-700"/></div><p className="text-sm text-stone-600 mb-4">Organize your next move, housing, budget and arrival deadlines.</p><button className="nd-primary" onClick={()=>onNavigateTab('life')}>Open relocation planner <ArrowRight size={17}/></button></section>
  </div>
  <div className="space-y-5 min-w-0"><section className="nd-card"><div className="nd-section-head"><h2>Upcoming travel</h2><button onClick={()=>onNavigateTab('travel')} className="nd-link">View trips <ArrowUpRight size={15}/></button></div>
  {m.upcoming.length?<div className="divide-y divide-stone-100">{m.upcoming.slice(0,4).map(t=><div key={t.id} className="flex gap-3 py-3 items-center"><span className="nd-icon"><CalendarDays size={20}/></span><div className="min-w-0 flex-1"><p className="font-semibold text-sm truncate">{t.city}, {t.country}</p><p className="text-xs text-stone-600">{t.arrivalDate} – {t.departureDate}</p></div></div>)}</div>:<div className="nd-empty"><CalendarDays size={28}/><h3>No upcoming trips</h3><p>Start with a destination and dates.</p><button className="nd-secondary" onClick={onOpenNewTrip}>Add a trip</button></div>}</section>

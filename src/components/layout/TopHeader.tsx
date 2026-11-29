@@ -5,7 +5,7 @@ import {Logo} from '../ui/Logo';
 import {TopSearchBar} from '../../features/explore/TopSearchBar';
 import type {WorkspaceTab} from '../navigation/Navigation';
 interface Props{state:NomadState;onNavigateTab:(tab:WorkspaceTab)=>void;onOpenPricing:()=>void;onOpenAddExpense?:()=>void;activeTab?:WorkspaceTab}
-const labels={home:'Overview',travel:'Travel',finance:'Finance',explore:'Explore',ai:'Intelligence',social:'Community',me:'Account'};
+const labels={home:'Overview',life:'Life abroad',travel:'Travel',finance:'Finance',explore:'Explore',ai:'Intelligence',social:'Community',me:'Account'};
 export function TopHeader({state,onNavigateTab,onOpenPricing,onOpenAddExpense,activeTab='home'}:Props){
  return <header id="nomados-top-header" className="sticky top-0 z-30 bg-white border-b border-stone-200 px-3 sm:px-6 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3"><div className="max-w-[1440px] mx-auto flex items-center gap-3 sm:gap-6">
  <button className="lg:hidden shrink-0" aria-label="Go to overview" onClick={()=>onNavigateTab('home')}><Logo size="sm" showBadge={false}/></button>
