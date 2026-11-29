@@ -36,7 +36,7 @@ import { CompliancePanel } from './CompliancePanel';
 import { COUNTRY_OPTIONS,countryCodeFor,localToday,validInterval } from '../../utils/compliance';
 import { SCHENGEN_COUNTRIES } from '../../utils/schengenCalculator';
 import { MultiStopTripView } from './MultiStopTripView';
-import { DayItineraryView } from './DayItineraryView';
+import { ManualDayPlanner } from './ManualDayPlanner';
 import { CountryFlag } from '../../components/ui/CountryFlag';
 import { TripValidationPanel } from '../intelligence/components/TripValidationPanel';
 import { validateTrip } from '../intelligence/rules/TripValidator';
@@ -345,7 +345,7 @@ export const TravelTab: React.FC<TravelTabProps> = ({
       {/* ================= 2. DAY PLANNER VIEW (Screenshot 4) ================= */}
       {subTab === 'day' && (
         <div className="space-y-4">
-          <DayItineraryView activities={state.dayActivities || []} currentCity={state.currentCity} />
+          <ManualDayPlanner activities={state.dayActivities || []} currentCity={state.currentCity} />
         </div>
       )}
 

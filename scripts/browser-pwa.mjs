@@ -40,6 +40,15 @@ try{
   await shot('overview');
   const nav=page.getByRole('navigation',{name:width>=1024?'Desktop workspace':'Mobile workspace'});
   await nav.getByRole('button',{name:'Travel',exact:true}).click();await page.getByRole('heading',{name:'Travel',exact:true}).waitFor();await shot('travel');
+  await page.getByRole('button',{name:'Day Plan',exact:true}).click();
+  const planner=page.getByRole('heading',{name:'Day planner',exact:true});await planner.waitFor();
+  await page.getByLabel('Activity',{exact:true}).fill('Guest review activity');
+  await page.getByRole('button',{name:'Add activity',exact:true}).click();
+  await page.getByText('Guest review activity',{exact:true}).waitFor();
+  await page.getByRole('button',{name:'Remove Guest review activity'}).click();
+  await page.getByText('No activities on this date.',{exact:true}).waitFor();
+  await page.getByRole('button',{name:'Trips',exact:true}).click();
+  console.log('Guest manual day plan create/remove passed at '+width+'px');
   await nav.getByRole('button',{name:'Finance',exact:true}).click();await page.getByRole('heading',{name:'Monthly expense report',exact:true}).waitFor();await shot('finance');
   const selectTab=async(name)=>{
    if(width>=1024||['Overview','Travel','Finance','Life abroad'].includes(name)){await nav.getByRole('button',{name,exact:true}).click();}
