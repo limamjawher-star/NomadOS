@@ -1,0 +1,41 @@
+name: NomadOS compatible dependency repair preview
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  repair-preview:
+    if: github.head_ref == 'phase-12/final-remediation'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Resolve compatible patches without force or lifecycle scripts
+        run: |
+          cp package-lock.json /tmp/nomados-before-lock.json
+          cp package.json /tmp/nomados-before-package.json
+          npm audit fix --package-lock-only --ignore-scripts --no-fund || true
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          const old=JSON.parse(fs.readFileSync('/tmp/nomados-before-lock.json','utf8'));
+          const next=JSON.parse(fs.readFileSync('package-lock.json','utf8'));
+          if(fs.readFileSync('package.json','utf8')!==fs.readFileSync('/tmp/nomados-before-package.json','utf8'))throw Error('Manifest changed unexpectedly');
+          const keys=new Set([...Object.keys(old.packages),...Object.keys(next.packages)]);
+          for(const k of [...keys].sort())if(JSON.stringify(old.packages[k])!==JSON.stringify(next.packages[k]))console.log('LOCK_DELTA '+JSON.stringify([k,next.packages[k]??null]));
+          console.log('LOCK_DELTA_COMPLETE '+Object.keys(next.packages).length);
+          JS
+          npm audit --json > /tmp/audit-all.json || true
+          npm audit --omit=dev --json > /tmp/audit-production.json || true
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          for(const scope of ['all','production']){
+            const d=JSON.parse(fs.readFileSync('/tmp/audit-'+scope+'.json','utf8'));
+            if(d.error||!d.metadata?.vulnerabilities)throw Error('Audit unavailable');
+            console.log('REPAIR_AUDIT '+JSON.stringify({scope,summary:d.metadata.vulnerabilities,remaining:Object.entries(d.vulnerabilities).map(([name,v])=>({name,severity:v.severity,range:v.range,fix:v.fixAvailable}))}));
+          }
+          JS
