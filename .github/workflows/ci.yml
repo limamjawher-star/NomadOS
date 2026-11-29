@@ -30,3 +30,11 @@ jobs:
         env:
           PWA_TEST_PACKAGE: /tmp/nomados-pwa-test
         run: node scripts/browser-pwa.mjs
+      - name: Upload guest-only viewport review captures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nomados-guest-viewport-review
+          path: artifacts/guest-review/
+          retention-days: 7
+          if-no-files-found: ignore

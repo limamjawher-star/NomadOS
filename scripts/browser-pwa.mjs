@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {mkdir} from 'node:fs/promises';
 import {createRequire} from 'node:module';
 import {spawn} from 'node:child_process';
 import {setTimeout as delay} from 'node:timers/promises';
@@ -14,7 +15,13 @@ try{
   const context=await browser.newContext({viewport:{width,height:844},isMobile:width===390,hasTouch:width===390,serviceWorkers:'allow'});
   // No external network needed in a guest smoke test.
   await context.route('**/*',route=>route.request().url().startsWith(base)?route.continue():route.abort());
-  const page=await context.newPage();await page.goto(base,{waitUntil:'domcontentloaded'});
+  const page=await context.newPage();const shots='artifacts/guest-review/'+width;await mkdir(shots,{recursive:true});
+  const shot=async name=>{await page.screenshot({path:shots+'/'+name+'.png',animations:'disabled'});};
+  await page.goto(base+'/legal',{waitUntil:'domcontentloaded'});
+  await page.getByRole('heading',{name:'Privacy, terms & payments'}).waitFor();
+  for(const name of ['Privacy policy','Terms of service','Subscription conditions','Refund & cancellation policy'])await page.getByRole('heading',{name,exact:true}).waitFor();
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Legal page overflow '+width);
+  await shot('public-legal');await page.goto(base,{waitUntil:'domcontentloaded'});
   await page.locator('#landing-launch-app-btn').waitFor({timeout:30000});
   await page.getByRole('region',{name:'Install NomadOS'}).getByRole('button',{name:/How to install|Install app/}).waitFor();
   await page.getByRole('heading',{level:1,name:/One app.*Every country.*Every visa.*Every adventure/}).waitFor();
@@ -30,9 +37,10 @@ try{
   await page.locator('#landing-launch-app-btn').click();
   await page.locator('#home-dashboard-view').waitFor({timeout:30000});
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Workspace overflow at '+width);
+  await shot('overview');
   const nav=page.getByRole('navigation',{name:width>=1024?'Desktop workspace':'Mobile workspace'});
-  await nav.getByRole('button',{name:'Travel',exact:true}).click();await page.getByRole('heading',{name:'Travel',exact:true}).waitFor();
-  await nav.getByRole('button',{name:'Finance',exact:true}).click();await page.getByRole('heading',{name:'Monthly expense report',exact:true}).waitFor();
+  await nav.getByRole('button',{name:'Travel',exact:true}).click();await page.getByRole('heading',{name:'Travel',exact:true}).waitFor();await shot('travel');
+  await nav.getByRole('button',{name:'Finance',exact:true}).click();await page.getByRole('heading',{name:'Monthly expense report',exact:true}).waitFor();await shot('finance');
   const selectTab=async(name)=>{
    if(width>=1024||['Overview','Travel','Finance','Life abroad'].includes(name)){await nav.getByRole('button',{name,exact:true}).click();}
    else{await nav.getByRole('button',{name:'More',exact:true}).click();await page.getByRole('button',{name,exact:true}).click();}
@@ -40,14 +48,31 @@ try{
   for(const [tab,heading] of [['Life abroad','Relocation workspace'],['Notifications','Notifications'],['Documents','Document vault'],['Explore','Explore'],['Intelligence','NomadOS Intelligence'],['Community','Community'],['Account','Your account']]){
    await selectTab(tab);await page.getByRole('heading',{name:heading,exact:true}).first().waitFor();
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Overflow: '+tab+' at '+width);
-   assert.equal(await page.getByText('This page could not open',{exact:true}).count(),0);
+   assert.equal(await page.getByText('This page could not open',{exact:true}).count(),0);await shot(tab.toLowerCase().replaceAll(' ','-'));
   }
-  await selectTab('Account');await page.getByRole('heading',{name:'Help center',exact:true}).waitFor();
-  await page.getByText('How do I track a visa or permit?',{exact:true}).click();
-  await page.getByText(/Open Notifications, enter the date/).waitFor();
-  await page.getByText('Privacy information',{exact:true}).click();
-  await page.getByText(/NomadOS uses Supabase for accounts/).waitFor();
+  await selectTab('Account');
+  const account=page.getByRole('tablist',{name:'Account sections'});
+  await account.getByRole('tab',{name:'Profile',exact:true}).waitFor();
+  assert.equal(await account.getByRole('tab',{name:'Administration',exact:true}).count(),0);
+  const pricing=page.getByRole('tabpanel',{name:'Profile'}).getByRole('button',{name:'Compare plans',exact:true}).first();
+  await pricing.click();const dialog=page.getByRole('dialog');await dialog.waitFor();
+  await page.keyboard.press('Shift+Tab');assert.ok(await dialog.evaluate(el=>el.contains(document.activeElement)));
+  await page.keyboard.press('Tab');assert.ok(await dialog.evaluate(el=>el.contains(document.activeElement)));
+  await page.keyboard.press('Escape');await dialog.waitFor({state:'hidden'});
+  assert.ok(await pricing.evaluate(el=>el===document.activeElement),'Pricing focus not restored');
+  await account.getByRole('tab',{name:'Profile',exact:true}).focus();
+  await page.keyboard.press('ArrowRight');await page.getByRole('heading',{name:'Data & privacy',exact:true}).waitFor();
   assert.equal(await page.getByRole('button',{name:'Export cloud workspace',exact:true}).count(),0);
+  await account.getByRole('tab',{name:'Help',exact:true}).click();await page.getByRole('heading',{name:'Help center',exact:true}).waitFor();
+  await page.getByText('How do I track a visa or permit?',{exact:true}).click();
+  await page.getByText(/Open Notifications, enter the date/).waitFor();await shot('account-help');
+  await account.getByRole('tab',{name:'Legal',exact:true}).click();
+  await page.getByRole('heading',{name:'Privacy policy',exact:true}).waitFor();await shot('account-legal');
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Account legal overflow '+width);
+  await account.getByRole('tab',{name:'Profile',exact:true}).click();
+  await page.locator('.nd-skip-link').focus();await page.keyboard.press('Enter');
+  assert.equal(await page.evaluate(()=>document.activeElement?.id),'workspace-content');
+  if(width<1024){const more=nav.getByRole('button',{name:'More',exact:true});await more.click();await page.keyboard.press('Escape');assert.ok(await more.evaluate(el=>el===document.activeElement));}
   await selectTab('Documents');await page.getByRole('button',{name:'Sign in',exact:true}).last().waitFor();
   assert.equal(await page.getByRole('button',{name:'Upload test file',exact:true}).count(),0);
   await selectTab('Community');await page.getByText('Community is not available during beta',{exact:true}).waitFor();

@@ -1,0 +1,11 @@
+import React,{useState,useRef} from 'react';
+import {User,ShieldCheck,CreditCard,Database,LifeBuoy,FileText,Settings} from 'lucide-react';
+export type AccountSection='profile'|'security'|'billing'|'data'|'help'|'legal'|'admin';
+const items=[{id:'profile',label:'Profile',icon:User},{id:'security',label:'Security',icon:ShieldCheck},{id:'billing',label:'Billing',icon:CreditCard},{id:'data',label:'Data & privacy',icon:Database},{id:'help',label:'Help',icon:LifeBuoy},{id:'legal',label:'Legal',icon:FileText},{id:'admin',label:'Administration',icon:Settings}] as const;
+export function AccountNavigation({signedIn,render}:{signedIn:boolean;render:(section:AccountSection)=>React.ReactNode}){
+ const [active,setActive]=useState<AccountSection>('profile'),[seen,setSeen]=useState<AccountSection[]>(['profile']);
+ const buttons=useRef<Record<string,HTMLButtonElement|null>>({});
+ const available=items.filter(x=>signedIn||!['security','billing','admin'].includes(x.id));
+ const select=(id:AccountSection)=>{setActive(id);setSeen(old=>old.includes(id)?old:[...old,id]);};
+ return <div className="max-w-5xl mx-auto space-y-4"><header className="space-y-1"><p className="nd-eyebrow">Settings</p><h1 className="nd-page-title">Your account</h1><p className="text-sm text-stone-600">Manage your profile, security and workspace.</p></header><div role="tablist" aria-label="Account sections" className="nd-account-nav" onKeyDown={e=>{const i=available.findIndex(x=>x.id===active);const n=e.key==='ArrowRight'?(i+1)%available.length:e.key==='ArrowLeft'?(i+available.length-1)%available.length:e.key==='Home'?0:e.key==='End'?available.length-1:-1;if(n>=0){e.preventDefault();select(available[n].id);buttons.current[available[n].id]?.focus();}}}>{available.map(({id,label,icon:Icon})=><button key={id} ref={el=>{buttons.current[id]=el;}} id={'account-tab-'+id} role="tab" aria-selected={active===id} aria-controls={'account-panel-'+id} tabIndex={active===id?0:-1} onClick={()=>select(id)} className="nd-account-tab"><Icon size={19} aria-hidden="true"/><span>{label}</span></button>)}</div>{available.map(({id})=><section key={id} id={'account-panel-'+id} role="tabpanel" aria-labelledby={'account-tab-'+id} hidden={active!==id} tabIndex={0}>{seen.includes(id)&&render(id)}</section>)}</div>;
+}

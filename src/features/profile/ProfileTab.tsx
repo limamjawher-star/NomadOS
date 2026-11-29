@@ -86,7 +86,7 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
       {/* Top Bar */}
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="nd-page-title">Your account</h2>
+          <h2 className="text-xl font-semibold">Profile</h2>
           <p className="text-xs text-stone-500 font-normal">Profile, preferences and your data</p>
         </div>
         <div className="flex items-center gap-2">
