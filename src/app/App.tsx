@@ -13,6 +13,7 @@ import { OnboardingModal } from '../components/modals/OnboardingModal';
 import { PricingModal } from '../components/modals/PricingModal';
 import { AuthModal } from '../components/modals/AuthModal';
 import { LandingPage } from './LandingPage';
+import { SyncStatus } from '../components/feedback/SyncStatus';
 import { OfflineIndicator } from '../components/feedback/OfflineIndicator';
 
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -50,7 +51,9 @@ function Workspace() {
     const sync = () => { void SyncService.syncAll(authUser.id); };
     sync();
     window.addEventListener('online', sync);
-    return () => window.removeEventListener('online', sync);
+    window.addEventListener('offline', sync);
+    const timer=window.setInterval(sync, 30000);
+    return () => {window.removeEventListener('online', sync);window.removeEventListener('offline',sync);window.clearInterval(timer);};
   }, [authUser?.id]);
 
   // Read data from Dexie
@@ -177,6 +180,7 @@ function Workspace() {
       ) : (
         <div className="w-full min-h-screen bg-stone-50 flex flex-col">
           <TopHeader state={state as any} onNavigateTab={setActiveTab} onOpenPricing={() => setIsPricingOpen(true)} />
+          {authUser && <SyncStatus userId={authUser.id} />}
           {!authUser && <div className="bg-orange-50 px-4 py-2 text-center text-xs text-stone-700">Guest preview · Changes are temporary. <button className="font-semibold underline" onClick={() => setIsAuthOpen(true)}>Sign in</button></div>}
           <main className="flex-1 w-full max-w-6xl mx-auto px-3 sm:px-6 py-4 sm:py-6 pb-24 sm:pb-28">
             {activeTab === 'home' && <HomeDashboard state={state as any} onNavigateTab={setActiveTab} onOpenPricing={() => setIsPricingOpen(true)} onOpenOnboarding={() => setIsOnboardingOpen(true)} onToggleEventRSVP={storeState.toggleEventRSVP} onOpenCreateMeetup={() => setActiveTab('social')} />}
