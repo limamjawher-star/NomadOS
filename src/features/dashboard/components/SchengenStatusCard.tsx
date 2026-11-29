@@ -32,7 +32,7 @@ export const SchengenStatusCard: React.FC<SchengenStatusCardProps> = ({ profile,
           <span className={`text-4xl font-display font-bold ${textColor} leading-none tracking-tight`}>
             {remainingDays}
           </span>
-          <span className="text-sm font-semibold text-stone-400 ml-1">days left</span>
+          <span className="text-sm font-semibold text-stone-400 ml-1">recorded days left</span>
         </div>
         
         <div className="w-full bg-stone-100 h-1.5 rounded-full overflow-hidden my-3">
@@ -50,7 +50,7 @@ export const SchengenStatusCard: React.FC<SchengenStatusCardProps> = ({ profile,
           onClick={() => onActionClick('travel')}
           className="w-full py-2 bg-white border border-stone-200 hover:border-stone-300 text-stone-700 text-[11px] font-bold uppercase tracking-wider rounded-xl transition-colors shadow-xs flex items-center justify-center gap-1.5"
         >
-          Simulate Next Trip
+          Open Travel Planner
           <ArrowRight className="w-3 h-3 text-stone-400" />
         </button>
       </div>
