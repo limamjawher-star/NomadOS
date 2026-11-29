@@ -7,7 +7,7 @@ permissions:
   contents: read
 jobs:
   checks:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -20,3 +20,13 @@ jobs:
       - run: npm run test:ci
       - run: npm run build
       - run: npm run test:smoke
+      - name: Verify PWA manifest, icons and bundle budget
+        run: node scripts/check-pwa.mjs
+      - name: Install pinned browser-test tooling
+        run: |
+          npm install --prefix /tmp/nomados-pwa-test --no-save --package-lock=false playwright@1.56.1
+          /tmp/nomados-pwa-test/node_modules/.bin/playwright install --with-deps chromium
+      - name: Chromium responsive and offline smoke
+        env:
+          PWA_TEST_PACKAGE: /tmp/nomados-pwa-test
+        run: node scripts/browser-pwa.mjs

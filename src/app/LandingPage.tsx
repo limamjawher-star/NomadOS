@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import {InstallPanel} from '../features/pwa/InstallPanel';
 import { 
   Globe, 
   ArrowRight, 
@@ -112,6 +113,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         </div>
       </header>
 
+      <div className="max-w-6xl mx-auto px-4 sm:px-8 py-3"><InstallPanel compact/></div>
       {/* 2. Hero Section (matching Screenshot 1 & 9) */}
       <section className="pt-12 sm:pt-20 pb-16 px-4 sm:px-8 max-w-6xl mx-auto text-center space-y-6">
         <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-orange-50 border border-orange-200/80 text-orange-700 text-xs font-semibold tracking-wider uppercase animate-in fade-in">
@@ -120,11 +122,11 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         </div>
 
         <h1 className="text-3xl sm:text-5xl md:text-6xl font-semibold text-stone-900 tracking-tight max-w-4xl mx-auto leading-[1.15]">
-          One app . <span className="text-orange-600">Every country</span> . <span className="text-stone-900">Every visa</span> . <span className="text-orange-600">Every adventure</span> .
+          Your life abroad, <span className="text-orange-600">organized.</span>
         </h1>
 
         <p className="text-sm sm:text-base text-stone-500 max-w-2xl mx-auto font-normal leading-relaxed">
-          Built by nomads who got tired of juggling 5 different apps and still overstaying visas.
+          A personal workspace for travel, relocation, finances and important dates.
         </p>
 
         {/* CTA Buttons */}
