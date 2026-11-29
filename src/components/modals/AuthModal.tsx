@@ -10,7 +10,7 @@ export function AuthModal({isOpen,onClose,onSignIn}:Props){
  const lock=useRef(false);
  useEffect(()=>{if(!isOpen){setPassword('');setConfirm('');setMessage('');setMode('signin');}},[isOpen]);
  if(!isOpen)return null;
- const changeMode=(next:Mode)=>{setMode(next);setMessage('');setPassword('');setConfirm('');};
+ const changeMode=(next:Mode)=>{if(lock.current)return;setMode(next);setMessage('');setPassword('');setConfirm('');};
  const submit=async(e:React.FormEvent)=>{e.preventDefault();if(lock.current)return;
  if(!isSupabaseConfigured){setMessage('Cloud sign-in is not configured. Guest preview is available.');return;}
  if(mode==='signup'){const issue=passwordIssue(password,confirm);if(issue||!name.trim()){setMessage(issue||'Enter your name.');return;}}
@@ -39,7 +39,7 @@ export function AuthModal({isOpen,onClose,onSignIn}:Props){
  {mode==='signup'&&<label className="block text-sm">Name<input required maxLength={80} autoComplete="name" value={name} onChange={e=>setName(e.target.value)} className={field}/></label>}
  <label className="block text-sm">Email<input required type="email" autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} className={field}/></label>
  {mode!=='recover'&&<label className="block text-sm">Password<input required type="password" autoComplete={mode==='signup'?'new-password':'current-password'} value={password} onChange={e=>setPassword(e.target.value)} className={field}/></label>}
- {mode==='signup'&&<label className="block text-sm">Confirm password (12–72 characters)<input required type="password" autoComplete="new-password" value={confirm} onChange={e=>setConfirm(e.target.value)} className={field}/></label>}
+ {mode==='signup'&&<label className="block text-sm">Confirm password (minimum 12 characters)<input required type="password" autoComplete="new-password" value={confirm} onChange={e=>setConfirm(e.target.value)} className={field}/></label>}
  {message&&<p role="status" className="rounded-xl bg-stone-100 p-3 text-xs text-stone-700">{message}</p>}
  <button disabled={busy} className="w-full rounded-xl bg-orange-600 hover:bg-orange-700 p-3 font-semibold text-white text-sm disabled:opacity-50">{busy?<Loader2 className="animate-spin mx-auto" size={18}/>:mode==='signin'?'Sign in':mode==='signup'?'Create account':'Send recovery link'}</button>
  </form>

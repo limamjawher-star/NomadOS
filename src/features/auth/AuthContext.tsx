@@ -1,36 +1,65 @@
-import React,{createContext,useContext,useEffect,useState} from 'react';
+import React,{createContext,useContext,useEffect,useRef,useState} from 'react';
 import type {User,Session} from '@supabase/supabase-js';
 import {supabase,isSupabaseConfigured} from '../../lib/supabase';
 import {useNomadStore} from '../../stores/useNomadStore';
 import {safePreferences} from './profilePreferences';
-interface AuthContextType {user:User|null;session:Session|null;isLoading:boolean;recovery:boolean;signOut:()=>Promise<void>;savePreferences:(patch:unknown)=>Promise<void>}
-const AuthContext=createContext<AuthContextType>({user:null,session:null,isLoading:true,recovery:false,signOut:async()=>{},savePreferences:async()=>{throw new Error('No session');}});
+import {sessionIdentity,recoveryKey,confirmedIdentity,isRejectedSession,allowOffline} from './sessionPolicy';
+type Scope='local'|'global'|'others';
+interface AuthContextType {user:User|null;session:Session|null;isLoading:boolean;recovery:boolean;verificationError:string;retryVerification:()=>void;signOut:(scope?:Scope)=>Promise<void>;savePreferences:(patch:unknown)=>Promise<void>}
+const AuthContext=createContext<AuthContextType>({user:null,session:null,isLoading:true,recovery:false,verificationError:'',retryVerification:()=>{},signOut:async()=>{throw Error('No session');},savePreferences:async()=>{throw Error('No session');}});
 export const AuthProvider:React.FC<{children:React.ReactNode}>=({children})=>{
- const [session,setSession]=useState<Session|null>(null);
- const [isLoading,setIsLoading]=useState(isSupabaseConfigured);
- const [recovery,setRecovery]=useState(false);
+ const [candidate,setCandidate]=useState<Session|null>(null),[initialized,setInitialized]=useState(!isSupabaseConfigured),[verified,setVerified]=useState<string|null>(null),[error,setError]=useState(''),[recovery,setRecovery]=useState(false),[attempt,setAttempt]=useState(0);
+ const current=useRef<Session|null>(null),verifiedRef=useRef<string|null>(null),recoveryRef=useRef(false),saveLock=useRef(false),authGeneration=useRef(0);
+ const identity=candidate?candidate.user.id+':'+(sessionIdentity(candidate.access_token)||candidate.access_token):null;
+ const retryVerification=()=>setAttempt(x=>x+1);
  useEffect(()=>{
   if(!isSupabaseConfigured)return;
-  let active=true,identity:string|null=null;
+  let active=true,previous:string|null=null;
   const {data:{subscription}}=supabase.auth.onAuthStateChange((event,next)=>{
    if(!active)return;
-   const id=next?.user.id??null;
-   if(id!==identity){useNomadStore.getState().signOut();identity=id;}
-   if(event==='PASSWORD_RECOVERY')setRecovery(true);
-   if(event==='SIGNED_OUT')setRecovery(false);
-   setSession(next);setIsLoading(false);
+   const id=next?next.user.id+':'+(sessionIdentity(next.access_token)||next.access_token):null;
+   if(id!==previous){authGeneration.current++;useNomadStore.getState().signOut();verifiedRef.current=null;setVerified(null);setError('');previous=id;recoveryRef.current=false;}
+   if(next){const key=recoveryKey(next.access_token,next.user.id);if(event==='PASSWORD_RECOVERY'){recoveryRef.current=true;try{if(key)localStorage.setItem(key,'1');}catch{}}
+    if(key){try{if(localStorage.getItem(key)==='1')recoveryRef.current=true;}catch{}}
+   }else recoveryRef.current=false;
+   current.current=next;setRecovery(recoveryRef.current);setCandidate(next);setInitialized(true);
   });
-  return()=>{active=false;subscription.unsubscribe();};
+  const online=()=>retryVerification();const focus=()=>{if(document.visibilityState==='visible'&&navigator.onLine)retryVerification();};
+  window.addEventListener('online',online);document.addEventListener('visibilitychange',focus);
+  return()=>{active=false;subscription.unsubscribe();window.removeEventListener('online',online);document.removeEventListener('visibilitychange',focus);};
  },[]);
- const signOut=async()=>{if(!isSupabaseConfigured)return;const {error}=await supabase.auth.signOut();if(error)throw error;};
- const savePreferences=async(patch:unknown)=>{
-  const {data,error}=await supabase.auth.getUser();
-  if(error||!session||data.user?.id!==session.user.id)throw new Error('Sign in again to save your profile.');
-  const clean=safePreferences(patch);
-  const existing=safePreferences(data.user.user_metadata.nomados_preferences);
-  const result=await supabase.auth.updateUser({data:{nomados_preferences:{...existing,...clean}}});
-  if(result.error)throw result.error;
+ useEffect(()=>{
+  if(!candidate||!identity)return;
+  let active=true;const generation=authGeneration.current;
+  const reject=(message:string)=>{if(active&&generation===authGeneration.current){verifiedRef.current=null;setVerified(null);setError(message);}};
+  if(allowOffline(verifiedRef.current,identity,navigator.onLine))return;
+  if(!navigator.onLine){reject('Connect to the internet to verify this session before opening private records.');return;}
+  setError('');
+  // Outside the SDK auth-state callback to avoid lock reentrancy.
+  const run=async()=>{try{
+   const {data,error}=await supabase.auth.getUser();
+   if(!active||generation!==authGeneration.current)return;
+   if(error||!confirmedIdentity(candidate.user.id,data.user)){reject(isRejectedSession(error?.status)?'Session rejected. Sign out and sign in again.':'Could not verify a confirmed account. Retry online or sign out.');return;}
+   verifiedRef.current=identity;setVerified(identity);
+  }catch{reject('Session verification unavailable. Retry online.');}};
+  void run();return()=>{active=false;};
+ },[identity,attempt]);
+ const signOut=async(scope:Scope='local')=>{
+  if(!isSupabaseConfigured)return;
+  const before=current.current;const {error}=await supabase.auth.signOut({scope});if(error)throw error;
+  if(scope!=='others'&&before){const key=recoveryKey(before.access_token,before.user.id);try{if(key)localStorage.removeItem(key);}catch{}}
  };
- return <AuthContext.Provider value={{user:session?.user??null,session,isLoading,recovery,signOut,savePreferences}}>{children}</AuthContext.Provider>;
+ const savePreferences=async(patch:unknown)=>{
+  if(!candidate||verifiedRef.current!==identity||recoveryRef.current||saveLock.current)throw Error('Verified session required.');
+  saveLock.current=true;const generation=authGeneration.current;
+  try{const {data,error}=await supabase.auth.getUser();
+   if(error||!confirmedIdentity(candidate.user.id,data.user)||generation!==authGeneration.current)throw Error('Sign in again.');
+   const clean=safePreferences(patch),existing=safePreferences(data.user!.user_metadata.nomados_preferences);
+   const result=await supabase.auth.updateUser({data:{nomados_preferences:{...existing,...clean}}});
+   if(result.error||result.data.user?.id!==candidate.user.id||generation!==authGeneration.current)throw Error('Profile save not confirmed.');
+  }finally{saveLock.current=false;}
+ };
+ const session=identity&&verified===identity?candidate:null;
+ return <AuthContext.Provider value={{user:session?.user??null,session,isLoading:!initialized||!!candidate&&!session&&!error,recovery,verificationError:error,retryVerification,signOut,savePreferences}}>{children}</AuthContext.Provider>;
 };
 export const useAuth=()=>useContext(AuthContext);
