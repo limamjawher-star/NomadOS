@@ -17,7 +17,7 @@ export function SandboxBillingPanel(){
    const r=await supabase.functions.invoke('nomados-sandbox-billing',{body:action,headers:{Authorization:'Bearer '+session.data.session.access_token}});
    if(r.error)throw Error();
    if(action.action==='portal'){const link=portalLink(r.data?.url);if(!link)throw Error();window.location.assign(link);return;}
-   if(!r.data||!Object.hasOwn(r.data,'intent'))throw Error();
+   if(!r.data||!Object.prototype.hasOwnProperty.call(r.data,'intent'))throw Error();
    setSnapshot({intent:r.data.intent,subscription:r.data.subscription});setConfirmation('');setNotice('Sandbox response received. No real payment was made.');
   }catch{setSnapshot(undefined);setNotice('Sandbox operation not confirmed. Load status and inspect the provider dashboard before retrying.');}finally{setBusy(false);lock.current=false;}
  };

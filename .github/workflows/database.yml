@@ -73,6 +73,10 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f supabase/bootstrap/sandbox_checkout.sql
       - name: Verify sandbox checkout isolation and provisioning
         run: psql -v ON_ERROR_STOP=1 -f supabase/tests/sandbox_checkout.sql
+      - name: Apply operations and lifecycle schema
+        run: psql -v ON_ERROR_STOP=1 -f supabase/bootstrap/admin_lifecycle.sql
+      - name: Verify operator roles, support and deletion review
+        run: psql -v ON_ERROR_STOP=1 -f supabase/tests/admin_lifecycle.sql
       - name: Verify existing-schema refusal
         run: |
           if psql -v ON_ERROR_STOP=1 -f supabase/bootstrap/canonical.sql > /tmp/bootstrap.log 2>&1; then

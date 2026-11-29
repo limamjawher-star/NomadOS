@@ -1,6 +1,6 @@
 import {supabase} from '../../lib/supabase';
 export const EXPORT_SOURCES=[
- ['profiles','id','id'],['trips','user_id','id'],['schengen_stays','user_id','id'],['expenses','user_id','id'],['income_streams','user_id','id'],['financial_goals','user_id','id'],['tax_presence','user_id','id'],['relocation_plans','user_id','user_id'],['finance_settings','user_id','user_id'],['vault_documents','user_id','id'],['reminder_settings','user_id','user_id'],['account_deletion_requests','user_id','user_id']
+ ['profiles','id','id'],['trips','user_id','id'],['schengen_stays','user_id','id'],['expenses','user_id','id'],['income_streams','user_id','id'],['financial_goals','user_id','id'],['tax_presence','user_id','id'],['relocation_plans','user_id','user_id'],['finance_settings','user_id','user_id'],['vault_documents','user_id','id'],['reminder_settings','user_id','user_id'],['account_deletion_requests','user_id','user_id'],['support_tickets','user_id','id']
 ] as const;
 export type Row=Record<string,unknown>;
 export const PAGE_SIZE=100,MAX_ROWS=5000,MAX_BYTES=10*1024*1024;
