@@ -57,6 +57,10 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f supabase/bootstrap/billing.sql
       - name: Verify billing access and subscription lifecycle
         run: psql -v ON_ERROR_STOP=1 -f supabase/tests/billing.sql
+      - name: Apply account requests
+        run: psql -v ON_ERROR_STOP=1 -f supabase/bootstrap/account_requests.sql
+      - name: Verify account request isolation
+        run: psql -v ON_ERROR_STOP=1 -f supabase/tests/account_requests.sql
       - name: Verify existing-schema refusal
         run: |
           if psql -v ON_ERROR_STOP=1 -f supabase/bootstrap/canonical.sql > /tmp/bootstrap.log 2>&1; then
