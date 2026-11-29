@@ -15,12 +15,6 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
-      # Temporary diagnostics: generate npm's canonical missing metadata on this branch only.
-      - name: Diagnose lockfile repair
-        if: github.event_name == 'push' && github.ref == 'refs/heads/phase-1/stabilization'
-        run: |
-          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
-          git diff -- package-lock.json
       - run: npm ci
       - run: npm run lint
       - run: npm run test:ci
