@@ -163,11 +163,11 @@ function Workspace() {
     if(authUser) { 
       const goal = liveGoals.find(g => g.id === id);
       if(!goal)throw Error('Goal not found');
-      await AppServices.updateGoal(authUser.id, id, Math.min(goal.current_usd + amount, goal.target_usd));
+      await AppServices.updateGoal(authUser.id, id, amount);
       SyncService.syncAll(authUser.id);
     }
     else storeState.updateGoal(id, amount);
-    showToast(`Deposited $${amount} towards goal`); 
+    showToast('Goal contribution saved locally.'); 
   };
   const handleAddGoal = async (goal: any) => { 
     if(authUser) { await AppServices.addGoal(authUser.id, goal); SyncService.syncAll(authUser.id); }

@@ -97,7 +97,7 @@ export const TravelTab: React.FC<TravelTabProps> = ({
   // New Expense form state
   const [expDesc, setExpDesc] = useState('');
   const [expCategory, setExpCategory] = useState<NomadExpense['category']>('Accommodation');
-  const [expAmount, setExpAmount] = useState<number>(50);
+  const [expAmount, setExpAmount] = useState<number>(0);
   const [travelExpenseRate,setTravelExpenseRate]=useState('');
   const [travelExpenseDate,setTravelExpenseDate]=useState(localToday);
   const [expenseError,setExpenseError]=useState('');
@@ -174,7 +174,7 @@ export const TravelTab: React.FC<TravelTabProps> = ({
       amountUSD,
     });}catch{setExpenseError('Could not save locally. Your form has been retained.');return;}finally{lock.current=false;setSaving(false);}
     setExpDesc('');
-    setExpAmount(50);
+    setExpAmount(0);
     setIsAddExpenseOpen(false);
   };
 
