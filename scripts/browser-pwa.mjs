@@ -1,0 +1,35 @@
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+import {spawn} from 'node:child_process';
+import {setTimeout as delay} from 'node:timers/promises';
+const require=createRequire(process.env.PWA_TEST_PACKAGE+'/package.json');
+const {chromium}=require('playwright');
+const port=4173,base='http://127.0.0.1:'+port;
+const server=spawn(process.execPath,['node_modules/vite/bin/vite.js','preview','--host','127.0.0.1','--port',String(port),'--strictPort'],{stdio:'inherit'});
+let browser;
+try{
+ for(let i=0;i<60;i++){try{if((await fetch(base)).ok)break;}catch{}if(i===59)throw Error('Preview unavailable');await delay(250);}
+ browser=await chromium.launch({headless:true});
+ for(const width of [390,768,1440]){
+  const context=await browser.newContext({viewport:{width,height:844},isMobile:width===390,hasTouch:width===390,serviceWorkers:'allow'});
+  // No external network needed in a guest smoke test.
+  await context.route('**/*',route=>route.request().url().startsWith(base)?route.continue():route.abort());
+  const page=await context.newPage();await page.goto(base,{waitUntil:'domcontentloaded'});
+  await page.locator('#landing-launch-app-btn').waitFor({timeout:30000});
+  await page.getByRole('region',{name:'Install NomadOS'}).getByRole('button',{name:/How to install|Install app/}).waitFor();
+  await page.locator('#landing-launch-app-btn').click();
+  await page.locator('#home-dashboard-view').waitFor({timeout:30000});
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Workspace overflow at '+width);
+  const nav=page.getByRole('navigation',{name:width>=1024?'Desktop workspace':'Mobile workspace'});
+  await nav.getByRole('button',{name:'Travel',exact:true}).click();await page.getByRole('heading',{name:'Travel',exact:true}).waitFor();
+  await nav.getByRole('button',{name:'Finance',exact:true}).click();await page.getByRole('heading',{name:'Monthly expense report',exact:true}).waitFor();
+  await page.evaluate(()=>navigator.serviceWorker.ready);
+  await page.reload({waitUntil:'domcontentloaded'});await page.locator('#landing-launch-app-btn').waitFor();
+  await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
+  await context.setOffline(true);await page.goto(base+'/',{waitUntil:'domcontentloaded'});await page.locator('#landing-launch-app-btn').waitFor();
+  await page.locator('#landing-launch-app-btn').click();await page.locator('#home-dashboard-view').waitFor();
+  await page.locator('#offline-status-banner').waitFor();
+  await nav.getByRole('button',{name:'Travel',exact:true}).click();await page.getByRole('heading',{name:'Travel',exact:true}).waitFor();
+  await context.close();console.log('Chromium guest online/offline shell passed at '+width+'px');
+ }
+}finally{await browser?.close();server.kill();}

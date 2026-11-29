@@ -1,26 +1,16 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, lazy, Suspense } from 'react';
 import { useNomadStore } from '../stores/useNomadStore';
 import { Navigation } from '../components/navigation/Navigation';
 import {useReminders} from '../features/notifications/useReminders';
 import {buildReminders} from '../features/notifications/reminderModel';
-import {NotificationCenter} from '../features/notifications/NotificationCenter';
 import {localToday} from '../utils/compliance';
 import { HomeDashboard } from '../features/dashboard/HomeDashboard';
-import { ExploreTab } from '../features/explore/ExploreTab';
 import {useBilling} from '../features/billing/useBilling';
-import {BillingPanel} from '../features/billing/BillingPanel';
-import { ProfileTab } from '../features/profile/ProfileTab';
-import { TravelTab } from '../features/travel/TravelTab';
-import { SocialTab } from '../features/community/SocialTab';
 import {useFinanceSettings} from '../features/finance/useFinanceSettings';
-import {DocumentVault} from '../features/documents/DocumentVault';
-import { FinanceTab } from '../features/finance/FinanceTab';
 import { TopHeader } from '../components/layout/TopHeader';
-import { AIConciergeTab } from '../features/intelligence/components/ai/AIConciergeTab';
 import { OnboardingModal } from '../components/modals/OnboardingModal';
 import { PricingModal } from '../components/modals/PricingModal';
 import { AuthModal } from '../components/modals/AuthModal';
-import { LandingPage } from './LandingPage';
 import { SyncStatus } from '../components/feedback/SyncStatus';
 import { OfflineIndicator } from '../components/feedback/OfflineIndicator';
 
@@ -32,9 +22,21 @@ import { RecoveryScreen } from '../features/auth/RecoveryScreen';
 import { AccountSetup } from '../features/auth/AccountSetup';
 import { AppServices } from '../services/appServices';
 import { SyncService } from '../services/syncService';
-import { RelocationWorkspace } from '../features/life/RelocationWorkspace';
 import { exportWorkspace } from '../utils/workspaceExport';
 
+import {InstallPanel,UpdateBanner} from '../features/pwa/InstallPanel';
+import {PageBoundary,PageLoading} from '../features/pwa/PageBoundary';
+const ExploreTab=lazy(()=>import('../features/explore/ExploreTab').then(m=>({default:m.ExploreTab})));
+const TravelTab=lazy(()=>import('../features/travel/TravelTab').then(m=>({default:m.TravelTab})));
+const SocialTab=lazy(()=>import('../features/community/SocialTab').then(m=>({default:m.SocialTab})));
+const DocumentVault=lazy(()=>import('../features/documents/DocumentVault').then(m=>({default:m.DocumentVault})));
+const FinanceTab=lazy(()=>import('../features/finance/FinanceTab').then(m=>({default:m.FinanceTab})));
+const AIConciergeTab=lazy(()=>import('../features/intelligence/components/ai/AIConciergeTab').then(m=>({default:m.AIConciergeTab})));
+const ProfileTab=lazy(()=>import('../features/profile/ProfileTab').then(m=>({default:m.ProfileTab})));
+const RelocationWorkspace=lazy(()=>import('../features/life/RelocationWorkspace').then(m=>({default:m.RelocationWorkspace})));
+const NotificationCenter=lazy(()=>import('../features/notifications/NotificationCenter').then(m=>({default:m.NotificationCenter})));
+const BillingPanel=lazy(()=>import('../features/billing/BillingPanel').then(m=>({default:m.BillingPanel})));
+const LandingPage=lazy(()=>import('./LandingPage').then(m=>({default:m.LandingPage})));
 export function App() {
   const { user, isLoading, recovery } = useAuth();
   if (isLoading) return <main role="status" className="min-h-screen grid place-items-center text-stone-600">Loading NomadOS…</main>;
@@ -52,6 +54,8 @@ function Workspace() {
   const preferences = safePreferences(authUser?.user_metadata.nomados_preferences);
   
   const [activeTab, setActiveTab] = useState<'home'|'travel'|'finance'|'explore'|'social'|'me'|'ai'|'life'|'vault'|'alerts'>('home');
+  const [visited,setVisited]=useState({life:false,alerts:false});
+  useEffect(()=>{if(activeTab==='life'||activeTab==='alerts')setVisited(v=>v[activeTab]?v:{...v,[activeTab]:true});},[activeTab]);
   const [travelStart,setTravelStart]=useState<'trips'|'visas'>('trips');
   const [newTripRequest,setNewTripRequest]=useState(0);
   const navigate=(tab:typeof activeTab)=>{setTravelStart('trips');setNewTripRequest(0);setActiveTab(tab);window.scrollTo({top:0,behavior:'instant'});};
@@ -194,15 +198,16 @@ function Workspace() {
 
   return (
     <div className="min-h-screen bg-stone-50 text-stone-900 flex flex-col font-sans selection:bg-orange-500 selection:text-white">
+      <UpdateBanner/>
       {viewMode === 'landing' ? (
         <main className="flex-1 w-full">
-          <LandingPage
+          <PageBoundary><Suspense fallback={<PageLoading/>}><LandingPage
             state={state as any}
             onLaunchApp={(tab) => { setViewMode('app'); if (tab) setActiveTab(tab); }}
             onOpenPricing={() => setIsPricingOpen(true)}
             onOpenAuth={() => setIsAuthOpen(true)}
             onOpenOnboarding={() => setIsOnboardingOpen(true)}
-          />
+          /></Suspense></PageBoundary>
         </main>
       ) : (
         <div className="nomados-workspace w-full min-h-screen flex flex-col lg:pl-60">
@@ -210,17 +215,22 @@ function Workspace() {
           {authUser && <SyncStatus userId={authUser.id} />}
           {!authUser && <div className="bg-orange-50 px-4 py-2 text-center text-xs text-stone-700">Guest preview · Changes are temporary. <button className="font-semibold underline" onClick={() => setIsAuthOpen(true)}>Sign in</button></div>}
           <main id="workspace-content" className="flex-1 w-full max-w-[1440px] mx-auto min-w-0 px-4 sm:px-7 xl:px-10 pt-6 sm:pt-8 pb-28 lg:pb-12">
+            <PageBoundary key={activeTab}><Suspense fallback={<PageLoading/>}>
             {activeTab === 'home' && <HomeDashboard reminderCount={reminders.length} state={state as any} onOpenCompliance={()=>{setNewTripRequest(0);setTravelStart('visas');setActiveTab('travel');window.scrollTo(0,0);}} onOpenNewTrip={()=>{setTravelStart('trips');setNewTripRequest(n=>n+1);setActiveTab('travel');window.scrollTo(0,0);}} onNavigateTab={navigate} onOpenPricing={() => setIsPricingOpen(true)} onOpenOnboarding={() => setIsOnboardingOpen(true)} onToggleEventRSVP={storeState.toggleEventRSVP} onOpenCreateMeetup={() => setActiveTab('social')} />}
-            <div hidden={activeTab !== 'life'}><RelocationWorkspace ownerId={authUser?.id} onSignIn={()=>setIsAuthOpen(true)}/></div>
+
             {activeTab === 'travel' && <TravelTab onOpenReminders={()=>navigate('alerts')} key={travelStart+newTripRequest} initialSection={travelStart} initialAddTrip={newTripRequest>0} state={state as any} onAddTrip={handleAddTrip} onDeleteTrip={handleDeleteTrip} onAddSchengenStay={handleAddSchengenStay} onDeleteSchengenStay={handleDeleteSchengenStay} onAddExpense={handleAddExpense} onDeleteExpense={handleDeleteExpense} onUpdateTaxPresence={handleUpdateTaxPresence} onOpenPricing={() => setIsPricingOpen(true)} />}
-            <div hidden={activeTab!=='alerts'}><NotificationCenter controller={reminderController} items={reminders} owner={authUser?.id} onNavigate={navigate}/></div>
+
             {activeTab === 'vault' && <DocumentVault owner={authUser?.id} onSignIn={()=>setIsAuthOpen(true)}/>}
             {activeTab === 'finance' && <FinanceTab financeController={financeController} state={state as any} onAddExpense={handleAddExpense} onDeleteExpense={handleDeleteExpense} onAddIncome={handleAddIncome} onDeleteIncome={handleDeleteIncome} onUpdateGoal={handleUpdateGoal} onAddGoal={handleAddGoal} onUpdateTaxBuffer={handleUpdateTaxBuffer} onUpdateMonthlyBudget={handleUpdateMonthlyBudget} onOpenPricing={() => setIsPricingOpen(true)} />}
             {activeTab === 'ai' && <AIConciergeTab onSignIn={()=>setIsAuthOpen(true)} state={state as any} onNavigateTab={setActiveTab} onOpenPricing={() => setIsPricingOpen(true)} isPro={billing.status?.pro===true} />}
             {activeTab === 'explore' && <ExploreTab state={state as any} onAddCityToTrip={handleAddCityToTrip} onOpenPricing={() => setIsPricingOpen(true)} isPro={state.user?.isPro || false} />}
             {activeTab === 'social' && <SocialTab state={state as any} onToggleEventRSVP={storeState.toggleEventRSVP} onAddEvent={storeState.addEvent} onSetCity={storeState.setCity} onNavigateTab={setActiveTab} />}
+            {activeTab === 'me' && <div className="max-w-4xl mx-auto mb-4"><InstallPanel/></div>}
             {activeTab === 'me' && authUser && <BillingPanel controller={billing} onPricing={()=>setIsPricingOpen(true)}/>}
             {activeTab === 'me' && <ProfileTab state={state as any} onUpdateUser={handleUpdateUser} onOpenPricing={() => setIsPricingOpen(true)} onOpenAuth={() => authUser ? setIsOnboardingOpen(true) : setIsAuthOpen(true)} onSignOut={handleSignOut} onAddCountryVisited={code=>{if(authUser) void savePreferences({countriesVisited:[...state.user.countriesVisited,code]}).catch(()=>showToast('Could not save country. Try again.')); else storeState.addCountryVisited(code);}} onViewLanding={() => setViewMode('landing')} />}
+            </Suspense></PageBoundary>
+            {(visited.life||activeTab==='life')&&<div hidden={activeTab!=='life'}><PageBoundary><Suspense fallback={<PageLoading/>}><RelocationWorkspace ownerId={authUser?.id} onSignIn={()=>setIsAuthOpen(true)}/></Suspense></PageBoundary></div>}
+            {(visited.alerts||activeTab==='alerts')&&<div hidden={activeTab!=='alerts'}><PageBoundary><Suspense fallback={<PageLoading/>}><NotificationCenter controller={reminderController} items={reminders} owner={authUser?.id} onNavigate={navigate}/></Suspense></PageBoundary></div>}
           </main>
           <Navigation activeTab={activeTab} onSelectTab={navigate} />
         </div>
