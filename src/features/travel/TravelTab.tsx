@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { 
   Plane, 
   FileText, 
@@ -36,7 +36,7 @@ import { CompliancePanel } from './CompliancePanel';
 import { COUNTRY_OPTIONS,countryCodeFor,localToday,validInterval } from '../../utils/compliance';
 import { SCHENGEN_COUNTRIES } from '../../utils/schengenCalculator';
 import { MultiStopTripView } from './MultiStopTripView';
-import { DayItineraryView } from './DayItineraryView';
+import { ManualDayPlanner } from './ManualDayPlanner';
 import { CountryFlag } from '../../components/ui/CountryFlag';
 import { TripValidationPanel } from '../intelligence/components/TripValidationPanel';
 import { validateTrip } from '../intelligence/rules/TripValidator';
@@ -54,11 +54,11 @@ interface TravelTabProps {
   initialAddTrip?: boolean;
   onOpenReminders:()=>void;
   state: NomadState;
-  onAddTrip: (trip: TripDestination) => void;
+  onAddTrip: (trip: TripDestination) => void | Promise<void>;
   onDeleteTrip: (tripId: string) => void;
-  onAddSchengenStay: (stay: SchengenStay) => void;
+  onAddSchengenStay: (stay: SchengenStay) => void | Promise<void>;
   onDeleteSchengenStay: (id: string) => void;
-  onAddExpense: (expense: NomadExpense) => void;
+  onAddExpense: (expense: NomadExpense) => void | Promise<void>;
   onDeleteExpense: (id: string) => void;
   onUpdateTaxPresence: (id: string, days: number) => void;
   onOpenPricing: () => void;
@@ -91,7 +91,7 @@ export const TravelTab: React.FC<TravelTabProps> = ({
   const [newArrival, setNewArrival] = useState(localToday);
   const [newDeparture, setNewDeparture] = useState(localToday);
   const [newHousingStatus, setNewHousingStatus] = useState<'Booked' | 'Searching' | 'Friends/Family' | 'Co-living'>('Searching');
-  const [newHousingCost, setNewHousingCost] = useState(800);
+  const [newHousingCost, setNewHousingCost] = useState(0);
   const [newVisaType, setNewVisaType] = useState('Unverified');
 
   // New Expense form state
@@ -134,11 +134,13 @@ export const TravelTab: React.FC<TravelTabProps> = ({
   };
 
   const [travelError,setTravelError]=useState('');
-  const handleSaveTrip = (e: React.FormEvent) => {
+  const lock=useRef(false),[saving,setSaving]=useState(false);
+  const handleSaveTrip = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newCity.trim() || !newTripCode || !validInterval(newArrival,newDeparture)) {setTravelError('Select a country and valid arrival and departure dates.');return;}
+    if (!newCity.trim() || !newTripCode || !validInterval(newArrival,newDeparture) || !Number.isFinite(newHousingCost) || newHousingCost<0 || newHousingCost>100000000) {setTravelError('Select a country and valid arrival and departure dates.');return;}
     setTravelError('');
-    onAddTrip({
+    if(lock.current)return;lock.current=true;setSaving(true);
+    try{await onAddTrip({
       id: `trip-${Date.now()}`,
       city: newCity,
       country: newCountry,
@@ -149,19 +151,20 @@ export const TravelTab: React.FC<TravelTabProps> = ({
       housingCostUSD: Number(newHousingCost) || 0,
       visaType: newVisaType,
       timezone: 'UTC',
-    });
+    });}catch{setTravelError('Could not save locally. Your form has been retained.');return;}finally{lock.current=false;setSaving(false);}
     setNewCity('');
     setNewCountry('');
     setIsAddTripOpen(false);
   };
 
-  const handleSaveExpense = (e: React.FormEvent) => {
+  const handleSaveExpense = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!expDesc || expAmount <= 0) return;
     const amountUSD=convertedAmount(expAmount,expCurrency,expCurrency==='USD'?1:Number(travelExpenseRate));
     if(amountUSD===null||!validInterval(travelExpenseDate,travelExpenseDate)){setExpenseError('Enter a valid date, amount and conversion rate.');return;}
     setExpenseError('');
-    onAddExpense({
+    if(lock.current)return;lock.current=true;setSaving(true);
+    try{await onAddExpense({
       id: `exp-${Date.now()}`,
       date: travelExpenseDate,
       description: expDesc,
@@ -169,24 +172,25 @@ export const TravelTab: React.FC<TravelTabProps> = ({
       amount: expAmount,
       currency: expCurrency,
       amountUSD,
-    });
+    });}catch{setExpenseError('Could not save locally. Your form has been retained.');return;}finally{lock.current=false;setSaving(false);}
     setExpDesc('');
     setExpAmount(50);
     setIsAddExpenseOpen(false);
   };
 
-  const handleSaveSchengenStay = (e: React.FormEvent) => {
+  const handleSaveSchengenStay = async (e: React.FormEvent) => {
     e.preventDefault();
     if(!validInterval(stayEntry,stayExit)||stayExit>localToday()||!SCHENGEN_COUNTRIES.some(c=>c.code===stayCode)){setTravelError('Select a Schengen country and valid historical dates.');return;}
     setTravelError('');
-    onAddSchengenStay({
+    if(lock.current)return;lock.current=true;setSaving(true);
+    try{await onAddSchengenStay({
       id: `stay-${Date.now()}`,
       country: stayCountry,
       countryCode: stayCode,
       entryDate: stayEntry,
       exitDate: stayExit,
       notes: 'Added from Travel tab',
-    });
+    });}catch{setTravelError('Could not save locally. Your form has been retained.');return;}finally{lock.current=false;setSaving(false);}
     setIsAddSchengenOpen(false);
   };
 
@@ -341,7 +345,7 @@ export const TravelTab: React.FC<TravelTabProps> = ({
       {/* ================= 2. DAY PLANNER VIEW (Screenshot 4) ================= */}
       {subTab === 'day' && (
         <div className="space-y-4">
-          <DayItineraryView activities={state.dayActivities || []} currentCity={state.currentCity} />
+          <ManualDayPlanner activities={state.dayActivities || []} currentCity={state.currentCity} />
         </div>
       )}
 
@@ -659,13 +663,13 @@ export const TravelTab: React.FC<TravelTabProps> = ({
                       const parts = state.currentCity.split(',').map(s => s.trim());
                       setNewCity(parts[0] || '');
                       setNewCountry(parts[1] || '');
-                      setNewArrival(new Date().toISOString().split('T')[0]);
+                      setNewArrival(localToday());
                     }
                   }}
                   className="text-[11px] text-orange-600 hover:text-orange-700 font-semibold flex items-center gap-1 cursor-pointer"
                 >
                   <MapPin className="w-3 h-3" strokeWidth={1.75} />
-                  <span>Use Current Location</span>
+                  <span>Use saved city</span>
                 </button>
               </div>
               <div className="flex flex-wrap gap-1.5">
@@ -683,7 +687,7 @@ export const TravelTab: React.FC<TravelTabProps> = ({
                     onClick={() => {
                       setNewCity(preset.city);
                       setNewCountry(preset.country);
-                      setNewHousingCost(preset.cost);
+                      setNewHousingCost(0);
                       setNewVisaType('Unverified');
                     }}
                     className="px-2.5 py-1 rounded-full bg-stone-100 hover:bg-orange-50 hover:text-orange-700 text-stone-700 text-[11px] font-medium border border-stone-200 transition-colors flex items-center gap-1 cursor-pointer"
@@ -744,7 +748,7 @@ export const TravelTab: React.FC<TravelTabProps> = ({
                 Cancel
               </button>
               <button
-                type="submit"
+                type="submit" disabled={saving}
                 className="flex-1 py-2.5 bg-orange-500 hover:bg-orange-600 text-white font-semibold rounded-xl text-xs shadow-xs transition-colors cursor-pointer"
               >
                 Save Trip
@@ -840,7 +844,7 @@ export const TravelTab: React.FC<TravelTabProps> = ({
                 Cancel
               </button>
               <button
-                type="submit"
+                type="submit" disabled={saving}
                 className="flex-1 py-2.5 bg-orange-500 hover:bg-orange-600 text-white font-semibold rounded-xl text-xs shadow-xs transition-colors cursor-pointer"
               >
                 Save Expense
@@ -900,7 +904,7 @@ export const TravelTab: React.FC<TravelTabProps> = ({
                 Cancel
               </button>
               <button
-                type="submit"
+                type="submit" disabled={saving}
                 className="flex-1 py-2.5 bg-orange-500 hover:bg-orange-600 text-white font-semibold rounded-xl text-xs shadow-xs transition-colors cursor-pointer"
               >
                 Save Stay

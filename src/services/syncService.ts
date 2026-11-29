@@ -78,9 +78,9 @@ async function pull(name: SyncTable, local: Local, userId: string) {
         if(canPull(current,remote,userId))await (local as any).put({...payload(name,remote),sync_status:'synced'});
       }
     });
-    if(data.length<pageSize)return false;
+    if(data.length===0)return false; // Server row caps may be below the requested page size.
     const next=data[data.length-1]?.id;
-    if(typeof next!=='string'||next===cursor)return true;
+    if(typeof next!=='string'||(cursor!==undefined&&next<=cursor))return true;
     cursor=next;
   }
 }
