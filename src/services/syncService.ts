@@ -1,103 +1,133 @@
-import { db, SyncRecord } from '../lib/db';
-import { supabase } from '../lib/supabase';
+import { db } from '../lib/db';
+import { supabase, isSupabaseConfigured } from '../lib/supabase';
+import { canAcknowledge, canPull, owned, payload, sameContent, type Snapshot, type SyncTable } from './syncPolicy';
 
-// Helper to push local changes to Supabase
-async function pushTableChanges(tableName: string, localTable: any, userId: string) {
-  // 1. Get all pending inserts
-  const inserts = await localTable.where('user_id').equals(userId).filter((row: SyncRecord) => row.sync_status === 'pending_insert').toArray();
-  for (const item of inserts) {
-    const { sync_status, ...rest } = item;
-    const { error } = await supabase.from(tableName).insert(rest);
-    if (!error) {
-      await localTable.update(item.id, { sync_status: 'synced' });
-    }
-  }
-
-  // 2. Get all pending updates
-  const updates = await localTable.where('user_id').equals(userId).filter((row: SyncRecord) => row.sync_status === 'pending_update').toArray();
-  for (const item of updates) {
-    const { sync_status, ...rest } = item;
-    const { error } = await supabase.from(tableName).update(rest).eq('id', item.id).eq('user_id', userId);
-    if (!error) {
-      await localTable.update(item.id, { sync_status: 'synced' });
-    }
-  }
-
-  // 3. Get all pending deletes
-  const deletes = await localTable.where('user_id').equals(userId).filter((row: SyncRecord) => row.sync_status === 'pending_delete').toArray();
-  for (const item of deletes) {
-    // Soft delete in Supabase
-    const { error } = await supabase.from(tableName).update({ deleted_at: new Date().toISOString() }).eq('id', item.id).eq('user_id', userId);
-    if (!error) {
-      await localTable.delete(item.id);
-    }
-  }
+export type SyncState = { phase: 'idle'|'syncing'|'offline'|'synced'|'attention'; pending: number };
+const tables = [
+  { name: 'trips', local: db.trips },
+  { name: 'schengen_stays', local: db.schengenStays },
+  { name: 'expenses', local: db.expenses },
+  { name: 'income_streams', local: db.income },
+  { name: 'financial_goals', local: db.goals },
+  { name: 'tax_presence', local: db.taxPresence },
+] as const;
+type Local = typeof tables[number]['local'];
+// Every network operation is bound to the current authenticated owner.
+async function active(userId: string) {
+  if (!isSupabaseConfigured || !navigator.onLine) return false;
+  const {data,error} = await supabase.auth.getSession();
+  return !error && data.session?.user.id===userId;
 }
-
-// Helper to pull remote changes from Supabase
-async function pullTableChanges(tableName: string, localTable: any, userId: string) {
-  // We should ideally track the last sync timestamp, but for now we pull all active records for the user
-  const { data, error } = await supabase
-    .from(tableName)
-    .select('*')
-    .eq('user_id', userId);
-
-  if (error || !data) return;
-
-  // Process incoming data
-  for (const remoteItem of data) {
-    const localItem = await localTable.get(remoteItem.id);
-    if (remoteItem.user_id !== userId || (localItem && localItem.user_id !== userId)) continue;
-    if (!localItem) {
-      // It's new from server (or we cleared local DB)
-      if (!remoteItem.deleted_at) {
-        await localTable.put({ ...remoteItem, sync_status: 'synced' });
-      }
-    } else {
-      // Conflict resolution based on updated_at
-      const localDate = new Date(localItem.updated_at).getTime();
-      const remoteDate = new Date(remoteItem.updated_at).getTime();
-
-      if (remoteItem.deleted_at) {
-        // Deleted on server
-        await localTable.delete(localItem.id);
-      } else if (remoteDate > localDate && localItem.sync_status === 'synced') {
-        // Server is newer and we have no pending changes
-        await localTable.put({ ...remoteItem, sync_status: 'synced' });
-      }
+async function acknowledge(name: SyncTable, local: Local, sent: Snapshot, remote: Snapshot, userId: string) {
+  if (!owned(remote,userId) || remote.id!==sent.id) throw new Error('Unconfirmed write');
+  await db.transaction('rw',local,async()=>{
+    const current = await local.get(sent.id) as unknown as Snapshot | undefined;
+    if (canAcknowledge(name,current,sent,userId)) {
+      await (local as any).put({...payload(name,remote),sync_status:'synced'});
+    } else if (current && owned(current,userId) && sent.sync_status==='pending_insert' && current.sync_status==='pending_insert') {
+      // A newer local edit happened while the insert was in flight. Preserve it.
+      await (local as any).update(current.id,{sync_status:'pending_update'});
     }
-  }
+  });
 }
-
-export class SyncService {
-  private static running = new Set<string>();
-  static async syncAll(userId: string) {
-    if (this.running.has(userId)) return;
-    this.running.add(userId);
+async function push(name: SyncTable, local: Local, userId: string) {
+  let failed=false;
+  const pending=await local.where('user_id').equals(userId).filter(row=>row.sync_status!=='synced').toArray() as unknown as Snapshot[];
+  for (const sent of pending) {
+    if (!await active(userId)) return true;
     try {
-    if (!navigator.onLine) return;
-    const {data} = await supabase.auth.getSession();
-    if (data.session?.user.id !== userId) return;
-
-    const tables = [
-      { name: 'trips', local: db.trips },
-      { name: 'schengen_stays', local: db.schengenStays },
-      { name: 'expenses', local: db.expenses },
-      { name: 'income_streams', local: db.income },
-      { name: 'financial_goals', local: db.goals },
-      { name: 'tax_presence', local: db.taxPresence },
-    ];
-
-    for (const table of tables) {
-      try {
-        const {data} = await supabase.auth.getSession();
-        if (data.session?.user.id !== userId) return;
-        await pushTableChanges(table.name, table.local, userId);
-        await pullTableChanges(table.name, table.local, userId);
-      } catch (err) {
-        console.error(`Error syncing table ${table.name}`, err);
+      const existing=await supabase.from(name).select('*').eq('id',sent.id).eq('user_id',userId).maybeSingle();
+      if (existing.error) throw existing.error;
+      const remote=existing.data as Snapshot|null;
+      if (remote && !owned(remote,userId)) throw new Error('Owner mismatch');
+      // Retry a write that was already applied but not acknowledged locally.
+      if (remote && sameContent(name,remote,sent)) { await acknowledge(name,local,sent,remote,userId); continue; }
+      if (remote && (remote.deleted_at || Date.parse(remote.updated_at)>Date.parse(sent.updated_at))) throw new Error('Remote conflict');
+      if (!await active(userId)) return true;
+      let result;
+      if (sent.sync_status==='pending_insert' && !remote) {
+        result=await supabase.from(name).insert(payload(name,sent)).select('*').single();
+      } else if (remote) {
+        if (sent.sync_status==='pending_insert') throw new Error('Insert collision');
+        const {id,user_id,created_at,...fields}=payload(name,sent);
+        result=await supabase.from(name).update(fields).eq('id',id).eq('user_id',userId).eq('updated_at',remote.updated_at).select('*').single();
+      } else {
+        // A hidden/deleted/missing row is not a confirmed deletion. Keep the outbox.
+        throw new Error('Remote row unavailable');
       }
+      if (result.error || !result.data) throw new Error('Write not acknowledged');
+      if (!await active(userId)) return true;
+      await acknowledge(name,local,sent,result.data as Snapshot,userId);
+    } catch { failed=true; }
+  }
+  return failed;
+}
+async function pull(name: SyncTable, local: Local, userId: string) {
+  const pageSize=100;
+  let cursor: string|undefined;
+  for (;;) {
+    if (!await active(userId)) return true;
+    let query=supabase.from(name).select('*').eq('user_id',userId).order('id',{ascending:true}).limit(pageSize);
+    if(cursor) query=query.gt('id',cursor);
+    const {data,error}=await query;
+    if(error || !data) return true;
+    if(!await active(userId))return true;
+    await db.transaction('rw',local,async()=>{
+      for(const remote of data as Snapshot[]){
+        const current=await local.get(remote.id) as unknown as Snapshot|undefined;
+        if(canPull(current,remote,userId))await (local as any).put({...payload(name,remote),sync_status:'synced'});
+      }
+    });
+    if(data.length<pageSize)return false;
+    const next=data[data.length-1]?.id;
+    if(typeof next!=='string'||next===cursor)return true;
+    cursor=next;
+  }
+}
+async function pendingCount(userId:string) {
+  const counts=await Promise.all(tables.map(({local})=>local.where('user_id').equals(userId).filter(row=>row.sync_status!=='synced').count()));
+  return counts.reduce((a,b)=>a+b,0);
+}
+export class SyncService {
+  private static jobs=new Map<string,Promise<void>>();
+  private static requested=new Set<string>();
+  private static states=new Map<string,SyncState>();
+  private static listeners=new Map<string,Set<(s:SyncState)=>void>>();
+  static subscribe(userId:string,listener:(s:SyncState)=>void) {
+    const set=this.listeners.get(userId)??new Set();set.add(listener);this.listeners.set(userId,set);
+    listener(this.states.get(userId)??{phase:'idle',pending:0});
+    return ()=>{set.delete(listener);if(!set.size)this.listeners.delete(userId);};
+  }
+  private static publish(userId:string,state:SyncState) {
+    this.states.set(userId,state);
+    this.listeners.get(userId)?.forEach(fn=>fn(state));
+  }
+  static syncAll(userId:string):Promise<void> {
+    const current=this.jobs.get(userId);
+    if(current){this.requested.add(userId);return current;}
+    const job=this.run(userId).finally(()=>{this.jobs.delete(userId);this.requested.delete(userId);});
+    this.jobs.set(userId,job);return job;
+  }
+  private static async run(userId:string) {
+    try {
+      do {
+        this.requested.delete(userId);
+        const pending=await pendingCount(userId);
+        if(!navigator.onLine){this.publish(userId,{phase:'offline',pending});return;}
+        if(!await active(userId)){this.publish(userId,{phase:'attention',pending});return;}
+        this.publish(userId,{phase:'syncing',pending});
+        let failed=false;
+        for(const {name,local} of tables) {
+          if(!await active(userId))return;
+          if(await push(name,local,userId))failed=true;
+          if(await pull(name,local,userId))failed=true;
+        }
+        const remaining=await pendingCount(userId);
+        this.publish(userId,{phase:failed||remaining?'attention':'synced',pending:remaining});
+      }while(this.requested.has(userId));
+    }catch{
+      let pending=0;try{pending=await pendingCount(userId);}catch{}
+      this.publish(userId,{phase:'attention',pending});
     }
-    } finally { this.running.delete(userId); }
   }
 }
