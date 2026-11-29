@@ -21,7 +21,7 @@ import { CountryFlag } from '../../components/ui/CountryFlag';
 
 interface ProfileTabProps {
   state: NomadState;
-  onUpdateUser: (updated: Partial<NomadUser>) => void;
+  onUpdateUser: (updated: Partial<NomadUser>) => void | Promise<void>;
   onOpenPricing: () => void;
   onOpenAuth: () => void;
   onSignOut: () => void;
@@ -57,6 +57,8 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
   onViewLanding,
 }) => {
   const [isEditing, setIsEditing] = useState(false);
+  const [saving,setSaving]=useState(false);
+  const [saveError,setSaveError]=useState('');
   const [editName, setEditName] = useState(state.user.name);
   const [editTag, setEditTag] = useState(state.user.tag);
   const [editProfession, setEditProfession] = useState(state.user.profession);
@@ -75,7 +77,7 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
       setEditBio(state.user.bio);
       setEditAvatarUrl(state.user.avatarUrl);
     }
-  }, [isEditing, state.user]);
+  }, [isEditing]);
 
   const handleExportData = () => {
     try {
@@ -93,16 +95,11 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
     }
   };
 
-  const handleSaveProfile = (e: React.FormEvent) => {
-    e.preventDefault();
-    onUpdateUser({
-      name: editName,
-      tag: editTag.startsWith('@') ? editTag : `@${editTag}`,
-      profession: editProfession,
-      bio: editBio,
-      avatarUrl: editAvatarUrl,
-    });
-    setIsEditing(false);
+  const handleSaveProfile = async (e: React.FormEvent) => {
+    e.preventDefault(); if(saving)return;setSaving(true);setSaveError('');
+    try { await onUpdateUser({name:editName,tag:editTag.startsWith('@')?editTag:'@'+editTag,profession:editProfession,bio:editBio,...(state.user.id==='user-new'?{avatarUrl:editAvatarUrl}:{})});setIsEditing(false); }
+    catch {setSaveError('Could not save your profile. Please retry when online.');}
+    finally {setSaving(false);}
   };
 
   const handleShare = () => {
@@ -541,7 +538,7 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
               </button>
             </div>
 
-            <form onSubmit={handleSaveProfile} className="space-y-3">
+            <form onSubmit={handleSaveProfile} className="space-y-3">{saveError&&<p role="alert" className="text-xs text-red-600">{saveError}</p>}{state.user.id!=='user-new'&&<p className="text-xs text-stone-500">Profile details sync to your account. Photo uploads are not saved until private storage is verified.</p>}
               <div className="flex justify-center mb-4">
                 <div className="relative group">
                   <input 
@@ -640,7 +637,7 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
 
               <div className="pt-2 flex gap-2">
                 <button
-                  type="submit"
+                  type="submit" disabled={saving}
                   className="flex-1 py-2.5 bg-orange-500 hover:bg-orange-600 text-white font-semibold rounded-xl text-xs shadow-xs cursor-pointer transition-colors"
                 >
                   Save Changes

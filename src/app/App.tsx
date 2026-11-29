@@ -19,25 +19,30 @@ import { OfflineIndicator } from '../components/feedback/OfflineIndicator';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, type LocalTrip, type LocalExpense, type LocalIncome, type LocalSchengenStay, type LocalTaxPresence, type LocalGoal } from '../lib/db';
 import { useAuth } from '../features/auth/AuthContext';
+import { safePreferences } from '../features/auth/profilePreferences';
+import { RecoveryScreen } from '../features/auth/RecoveryScreen';
+import { AccountSetup } from '../features/auth/AccountSetup';
 import { AppServices } from '../services/appServices';
 import { SyncService } from '../services/syncService';
 import { LifeAbroadPanel } from '../features/life/LifeAbroadPanel';
 import { exportWorkspace } from '../utils/workspaceExport';
 
 export function App() {
-  const { user, isLoading } = useAuth();
+  const { user, isLoading, recovery } = useAuth();
   if (isLoading) return <main role="status" className="min-h-screen grid place-items-center text-stone-600">Loading NomadOS…</main>;
+  if (recovery || window.location.pathname === '/reset-password') return <RecoveryScreen />;
   return <Workspace key={user?.id ?? 'guest'} />;
 }
 function Workspace() {
   const storeState = useNomadStore();
-  const { user: authUser, signOut } = useAuth();
+  const { user: authUser, signOut, savePreferences } = useAuth();
+  const preferences = safePreferences(authUser?.user_metadata.nomados_preferences);
   
   const [activeTab, setActiveTab] = useState<'home'|'travel'|'finance'|'explore'|'social'|'me'|'ai'>('home');
   const [viewMode, setViewMode] = useState<'landing'|'app'>(authUser ? 'app' : 'landing');
   const [isPricingOpen, setIsPricingOpen] = useState(false);
   const [isAuthOpen, setIsAuthOpen] = useState(false);
-  const [isOnboardingOpen, setIsOnboardingOpen] = useState(false);
+  const [isOnboardingOpen, setIsOnboardingOpen] = useState(!!authUser && !preferences.onboardingComplete);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   const showToast = (msg: string) => {
@@ -67,7 +72,9 @@ function Workspace() {
   // Re-map Dexie records back to expected UI types
   const state = {
     ...storeState,
-    user: { ...storeState.user, ...(authUser ? { id: authUser.id, name: storeState.user.name || authUser.user_metadata?.first_name || 'Nomad' } : {}), isPro: false, subscriptionPlan: 'free' as const },
+    user: { ...storeState.user, ...(authUser ? { nationality: '', nationalityCode: '', profession: '', ...preferences, id: authUser.id, name: preferences.name || (typeof authUser.user_metadata?.first_name === 'string' ? authUser.user_metadata.first_name.slice(0,80) : 'Nomad') } : {}), isPro: false, subscriptionPlan: 'free' as const },
+    currentCity: authUser ? (preferences.currentCity || '') : storeState.currentCity,
+    hasCompletedOnboarding: authUser ? !!preferences.onboardingComplete : storeState.hasCompletedOnboarding,
     trips: !authUser ? storeState.trips : liveTrips.map(t => ({ id: t.id, city: t.city, country: t.country, countryCode: t.country_code, arrivalDate: t.arrival_date, departureDate: t.departure_date, accommodationStatus: t.accommodation_status as any, housingCostUSD: t.housing_cost_usd, visaType: t.visa_type || '', timezone: t.timezone || 'UTC', coverUrl: t.cover_url, notes: t.notes })),
     expenses: !authUser ? storeState.expenses : liveExpenses.map(e => ({ id: e.id, date: e.date, description: e.description, category: e.category as any, amount: e.amount, currency: e.currency, amountUSD: e.amount_usd, isDeductible: e.is_deductible, notes: e.notes, receiptUrl: e.receipt_url })),
     incomes: !authUser ? storeState.incomes : liveIncomes.map(i => ({ id: i.id, source: i.source, type: i.type as any, monthlyAmountUSD: i.monthly_amount_usd, currency: i.currency, originalAmount: i.original_amount, clientCountry: i.client_country, taxable: i.taxable, notes: i.notes })),
@@ -142,7 +149,7 @@ function Workspace() {
     showToast('Tax residency days updated'); 
   };
 
-  const handleUpdateUser = (updated: any) => { storeState.updateUser(updated); showToast('Profile updated!'); };
+  const handleUpdateUser = async (updated: any) => { if(authUser) await savePreferences(updated); else storeState.updateUser(updated); showToast('Profile updated!'); };
   const handleUpgradePro = (_plan: any) => { showToast('Paid subscriptions are not available during beta.'); };
   const handleAddCityToTrip = async (city: any) => {
     const start = new Date(), end = new Date(start); end.setDate(end.getDate() + 7);
@@ -191,13 +198,14 @@ function Workspace() {
             {activeTab === 'ai' && <AIConciergeTab state={state as any} onNavigateTab={setActiveTab} onOpenPricing={() => setIsPricingOpen(true)} isPro={state.user?.isPro || false} />}
             {activeTab === 'explore' && <ExploreTab state={state as any} onAddCityToTrip={handleAddCityToTrip} onOpenPricing={() => setIsPricingOpen(true)} isPro={state.user?.isPro || false} />}
             {activeTab === 'social' && <SocialTab state={state as any} onToggleEventRSVP={storeState.toggleEventRSVP} onAddEvent={storeState.addEvent} onSetCity={storeState.setCity} onNavigateTab={setActiveTab} />}
-            {activeTab === 'me' && <ProfileTab state={state as any} onUpdateUser={handleUpdateUser} onOpenPricing={() => setIsPricingOpen(true)} onOpenAuth={() => setIsAuthOpen(true)} onSignOut={handleSignOut} onAddCountryVisited={storeState.addCountryVisited} onViewLanding={() => setViewMode('landing')} />}
+            {activeTab === 'me' && <ProfileTab state={state as any} onUpdateUser={handleUpdateUser} onOpenPricing={() => setIsPricingOpen(true)} onOpenAuth={() => authUser ? setIsOnboardingOpen(true) : setIsAuthOpen(true)} onSignOut={handleSignOut} onAddCountryVisited={code=>{if(authUser) void savePreferences({countriesVisited:[...state.user.countriesVisited,code]}).catch(()=>showToast('Could not save country. Try again.')); else storeState.addCountryVisited(code);}} onViewLanding={() => setViewMode('landing')} />}
           </main>
           <Navigation activeTab={activeTab} onSelectTab={setActiveTab} />
         </div>
       )}
       
-      <OnboardingModal isOpen={isOnboardingOpen} onClose={() => setIsOnboardingOpen(false)} onComplete={() => { setIsOnboardingOpen(false); storeState.setHasCompletedOnboarding(true); }} state={state as any} onUpdateUser={handleUpdateUser} onSetCity={storeState.setCity} onAddEvent={storeState.addEvent} />
+      {authUser && isOnboardingOpen && <AccountSetup onClose={()=>setIsOnboardingOpen(false)} />}
+      {!authUser && <OnboardingModal isOpen={isOnboardingOpen} onClose={() => setIsOnboardingOpen(false)} onComplete={() => { setIsOnboardingOpen(false); storeState.setHasCompletedOnboarding(true); }} state={state as any} onUpdateUser={updated=>{void handleUpdateUser(updated);}} onSetCity={storeState.setCity} onAddEvent={storeState.addEvent} />}
       <PricingModal isOpen={isPricingOpen} onClose={() => setIsPricingOpen(false)} user={state.user} onUpgradePro={handleUpgradePro} />
       <AuthModal isOpen={isAuthOpen} onClose={() => setIsAuthOpen(false)} currentUser={state.user} onSignIn={handleSignIn} />
       <OfflineIndicator />
