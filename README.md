@@ -50,3 +50,7 @@ npm run build
 
 - NomadOS works completely offline by default using local browser storage with export/import backup options.
 - It can be connected to Supabase for multi-device cloud synchronization.
+
+## Phase 1 production architecture
+
+See [the stabilization audit](docs/phase-1-audit.md). Use Node 24 and npm with the committed package-lock. Full-stack Node deployment: npm ci, npm run build, npm start from the repo root. dist contains frontend assets only; build-server contains the server. Configure Supabase browser variables before building and server secrets on the host. GET /api/health checks HTTP wiring. AI is intentionally disabled pending security hardening. Earlier Vercel steps describe static preview only; offline-by-default behavior is not verified. Run npm run lint, npm run test:ci, npm run build and npm run test:smoke before merge. No live database changes are included.

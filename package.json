@@ -5,11 +5,13 @@
   "type": "module",
   "scripts": {
     "dev": "tsx server.ts",
-    "build": "tsc && vite build && esbuild server.ts --bundle --platform=node --format=cjs --packages=external --sourcemap --outfile=dist/server.cjs",
-    "start": "node dist/server.cjs",
-    "lint": "tsc --noEmit",
+    "build": "npm run lint && vite build && esbuild server.ts --bundle --platform=node --format=esm --packages=external --outfile=build-server/server.mjs",
+    "start": "node build-server/server.mjs --production",
+    "lint": "tsc --noEmit && tsc --noEmit -p tsconfig.server.json",
     "preview": "vite preview --host 0.0.0.0 --port 3000",
-    "test": "vitest"
+    "test": "vitest",
+    "test:ci": "vitest run",
+    "test:smoke": "node scripts/smoke-production.mjs"
   },
   "dependencies": {
     "@google/genai": "^2.21.0",
