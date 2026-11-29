@@ -23,7 +23,22 @@ try{
   const nav=page.getByRole('navigation',{name:width>=1024?'Desktop workspace':'Mobile workspace'});
   await nav.getByRole('button',{name:'Travel',exact:true}).click();await page.getByRole('heading',{name:'Travel',exact:true}).waitFor();
   await nav.getByRole('button',{name:'Finance',exact:true}).click();await page.getByRole('heading',{name:'Monthly expense report',exact:true}).waitFor();
-  await page.evaluate(()=>navigator.serviceWorker.ready);
+  const selectTab=async(name)=>{
+   if(width>=1024||['Overview','Travel','Finance','Life abroad'].includes(name)){await nav.getByRole('button',{name,exact:true}).click();}
+   else{await nav.getByRole('button',{name:'More',exact:true}).click();await page.getByRole('button',{name,exact:true}).click();}
+  };
+  for(const [tab,heading] of [['Life abroad','Relocation workspace'],['Notifications','Notifications'],['Documents','Document vault'],['Explore','Explore'],['Intelligence','NomadOS Intelligence'],['Community','Community'],['Account','Your account']]){
+   await selectTab(tab);await page.getByRole('heading',{name:heading,exact:true}).first().waitFor();
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Overflow: '+tab+' at '+width);
+   assert.equal(await page.getByText('This page could not open',{exact:true}).count(),0);
+  }
+  await selectTab('Documents');await page.getByRole('button',{name:'Sign in',exact:true}).last().waitFor();
+  assert.equal(await page.getByRole('button',{name:'Upload test file',exact:true}).count(),0);
+  await selectTab('Community');await page.getByText('Community is not available during beta',{exact:true}).waitFor();
+  await selectTab('Overview');await page.getByRole('textbox',{name:'Search workspace'}).fill('finance');
+  await page.getByRole('button',{name:'Finance finance',exact:true}).click();
+  await page.getByRole('heading',{name:'Monthly expense report',exact:true}).waitFor();
+    await page.evaluate(()=>navigator.serviceWorker.ready);
   await page.reload({waitUntil:'domcontentloaded'});await page.locator('#landing-launch-app-btn').waitFor();
   await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
   await context.setOffline(true);await page.goto(base+'/',{waitUntil:'domcontentloaded'});await page.locator('#landing-launch-app-btn').waitFor();

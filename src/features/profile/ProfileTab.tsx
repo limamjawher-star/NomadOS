@@ -76,10 +76,9 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
     finally {setSaving(false);}
   };
 
-  const handleShare = () => {
-    navigator.clipboard?.writeText?.(window.location.href);
-    setShareSuccess(true);
-    setTimeout(() => setShareSuccess(false), 1500);
+  const handleShare = async () => {
+    try{await navigator.clipboard.writeText(window.location.origin+'/');setShareSuccess(true);setTimeout(()=>setShareSuccess(false),1500);}
+    catch{window.alert('Could not copy the app link. Copy the public address manually.');}
   };
 
   return (

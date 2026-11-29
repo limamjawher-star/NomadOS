@@ -181,8 +181,8 @@ function Workspace() {
     await handleAddTrip({ id: crypto.randomUUID(), city: city.name, country: city.country, countryCode: city.countryCode, arrivalDate: date(start), departureDate: date(end), accommodationStatus: 'Searching', housingCostUSD: 0, visaType: 'Unverified', timezone: 'UTC', coverUrl: city.imageUrl });
     setActiveTab('travel'); setViewMode('app');
   };
-  const handleUpdateTaxBuffer = (pct: any) => { storeState.updateTaxBuffer(pct); showToast(`Tax reserve buffer updated to ${pct}%`); };
-  const handleUpdateMonthlyBudget = (bdg: any) => { storeState.updateMonthlyBudget(bdg); showToast(`Monthly budget set to $${bdg}`); };
+  const handleUpdateTaxBuffer = (_pct: number) => {showToast('Use Finance overview to save your reserve.');};
+  const handleUpdateMonthlyBudget = (_bdg: number) => {showToast('Use Finance overview to save your budget.');};
   
   const handleSignOut = async () => {
     try { await signOut(); } catch { showToast('Sign out failed. Please retry.'); return; }

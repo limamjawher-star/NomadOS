@@ -668,7 +668,7 @@ export const FinanceTab: React.FC<FinanceTabProps> = ({
               <h4 className="text-xs font-semibold uppercase text-stone-400 tracking-wider flex items-center gap-1.5">
                 <Compass className="w-3.5 h-3.5 text-orange-500" strokeWidth={1.75} />
                 <span>City-by-City Nomad Runway Comparison</span>
-              </h4>
+              </h4><p className="text-xs text-stone-600 mb-3">Illustrative budgeting scenarios only. These amounts are not verified current living costs.</p>
               <span className="text-[11px] text-stone-400 font-normal">Based on ${totalSavings.toLocaleString()} savings</span>
             </div>
 
