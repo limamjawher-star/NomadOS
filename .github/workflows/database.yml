@@ -1,0 +1,45 @@
+name: NomadOS database quality gate
+on:
+  pull_request:
+  push:
+    branches: [main, 'phase-2/**']
+permissions:
+  contents: read
+jobs:
+  database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: local-ci-only
+          POSTGRES_DB: nomados_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: local-ci-only
+      PGDATABASE: nomados_test
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply test-only Supabase contract
+        run: psql -v ON_ERROR_STOP=1 -f supabase/tests/ci-contract.sql
+      - name: Apply canonical fresh-project schema
+        run: psql -v ON_ERROR_STOP=1 -f supabase/bootstrap/canonical.sql
+      - name: Verify RLS and integrity
+        run: psql -v ON_ERROR_STOP=1 -f supabase/tests/ownership.sql
+      - name: Verify existing-schema refusal
+        run: |
+          if psql -v ON_ERROR_STOP=1 -f supabase/bootstrap/canonical.sql > /tmp/bootstrap.log 2>&1; then
+            echo "Unexpected success"; exit 1
+          fi
+          grep -q "NomadOS bootstrap refused" /tmp/bootstrap.log
