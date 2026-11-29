@@ -45,6 +45,10 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f supabase/bootstrap/finance_vault.sql
       - name: Verify finance and vault ownership
         run: psql -v ON_ERROR_STOP=1 -f supabase/tests/finance_vault.sql
+      - name: Apply assistant quota migration
+        run: psql -v ON_ERROR_STOP=1 -f supabase/bootstrap/assistant_quota.sql
+      - name: Verify server-only quota and limits
+        run: psql -v ON_ERROR_STOP=1 -f supabase/tests/assistant_quota.sql
       - name: Verify existing-schema refusal
         run: |
           if psql -v ON_ERROR_STOP=1 -f supabase/bootstrap/canonical.sql > /tmp/bootstrap.log 2>&1; then
