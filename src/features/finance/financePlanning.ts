@@ -23,6 +23,6 @@ export function dueInMonth(month:string,day:number){
 }
 export function csvCell(value:unknown){
  let s=String(value??'');if(/^[\s\u0000-\u001f]*[=+\-@]/.test(s)||/^[\t\r\n]/.test(s))s="'"+s;
- return '"'+s.replaceAll('"','""')+'"';
+ return '"'+s.replace(/"/g,'""')+'"';
 }
 export function expenseCSV(rows:NomadExpense[]){return [['Date','Description','Category','Original amount','Currency','USD amount'],...rows.map(e=>[e.date,e.description,e.category,e.amount,e.currency,e.amountUSD])].map(r=>r.map(csvCell).join(',')).join('\r\n');}
