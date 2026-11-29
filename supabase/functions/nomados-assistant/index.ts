@@ -23,7 +23,10 @@ Deno.serve(async req=>{
   if(!req.headers.get('content-type')?.startsWith('application/json'))return reply(415,{error:'JSON required'});
   let body;try{body=parseRequest(await boundedBody(req));}catch{return reply(400,{error:'Invalid or oversized request'});}
   if(!body)return reply(400,{error:'Invalid request or missing consent'});
-  const quota=await fetch(url+'/rest/v1/rpc/reserve_ai_request',{method:'POST',headers:{apikey:service,Authorization:'Bearer '+service,'Content-Type':'application/json'},body:JSON.stringify({p_user:user.id}),signal:AbortSignal.timeout(5000)});
+  const entitlement=await fetch(url+'/rest/v1/rpc/has_live_pro',{method:'POST',headers:{apikey:service,Authorization:'Bearer '+service,'Content-Type':'application/json'},body:JSON.stringify({p_user:user.id}),signal:AbortSignal.timeout(5000)});
+  if(!entitlement.ok)return reply(503,{error:'Subscription verification unavailable'});
+  if(await entitlement.json()!==true)return reply(403,{error:'Active Pro subscription required'});
+  const quota=await fetch(url+'/rest/v1/rpc/reserve_pro_ai_request',{method:'POST',headers:{apikey:service,Authorization:'Bearer '+service,'Content-Type':'application/json'},body:JSON.stringify({p_user:user.id}),signal:AbortSignal.timeout(5000)});
   if(!quota.ok)return reply(503,{error:'Usage control unavailable; no AI request sent'});
   if(await quota.json()!==true)return reply(429,{error:'Daily or shared monthly beta limit reached'});
   const result=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent',{method:'POST',headers:{'x-goog-api-key':key,'Content-Type':'application/json'},body:JSON.stringify({systemInstruction:{parts:[{text:guidance}]},contents:[{role:'user',parts:[{text:JSON.stringify({topic:body.topic,question:body.question,context:body.context})}]}],generationConfig:{temperature:0.2,maxOutputTokens:600,candidateCount:1}}),signal:AbortSignal.timeout(20000)});
