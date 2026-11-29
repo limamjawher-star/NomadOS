@@ -1,8 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import {FinancePlanningPanel} from './FinancePlanningPanel';
 import type {FinanceController} from './useFinanceSettings';
-import {convertedAmount} from './financePlanning';
-import {localToday} from '../../utils/compliance';
+import {convertedAmount,amountValid} from './financePlanning';
+import {localToday,validInterval} from '../../utils/compliance';
 import {workspaceMetrics,usd} from '../../utils/workspaceMetrics';
 import { 
   Wallet, 
@@ -54,12 +54,12 @@ import { DataConfidenceBadge } from '../../components/ui/DataConfidenceBadge';
 interface FinanceTabProps {
   financeController:FinanceController;
   state: NomadState;
-  onAddExpense: (expense: NomadExpense) => void;
+  onAddExpense: (expense: NomadExpense) => void | Promise<void>;
   onDeleteExpense: (id: string) => void;
-  onAddIncome: (income: NomadIncomeStream) => void;
+  onAddIncome: (income: NomadIncomeStream) => void | Promise<void>;
   onDeleteIncome: (id: string) => void;
-  onUpdateGoal: (goalId: string, addedAmount: number) => void;
-  onAddGoal: (goal: NomadFinancialGoal) => void;
+  onUpdateGoal: (goalId: string, addedAmount: number) => void | Promise<void>;
+  onAddGoal: (goal: NomadFinancialGoal) => void | Promise<void>;
   onUpdateTaxBuffer: (percentage: number) => void;
   onUpdateMonthlyBudget: (budgetUSD: number) => void;
   onOpenPricing: () => void;
@@ -175,6 +175,7 @@ export const FinanceTab: React.FC<FinanceTabProps> = ({
   const [expRate,setExpRate]=useState('');
   const [expDate,setExpDate]=useState(localToday);
   const [formError,setFormError]=useState('');
+  const lock=useRef(false),[saving,setSaving]=useState(false);
   const [expCategory, setExpCategory] = useState<NomadExpense['category']>('Accommodation');
   const [expDeductible, setExpDeductible] = useState(false);
   const [expNotes, setExpNotes] = useState('');
@@ -185,7 +186,7 @@ export const FinanceTab: React.FC<FinanceTabProps> = ({
   const [incAmount, setIncAmount] = useState('');
   const [incCurrency, setIncCurrency] = useState('USD');
   const [incRate,setIncRate]=useState('');
-  const [incCountry, setIncCountry] = useState('United States');
+  const [incCountry, setIncCountry] = useState('');
   const [incTaxable, setIncTaxable] = useState(true);
   const [incNotes, setIncNotes] = useState('');
 
@@ -194,7 +195,7 @@ export const FinanceTab: React.FC<FinanceTabProps> = ({
   const [goalTarget, setGoalTarget] = useState('');
   const [goalCurrent, setGoalCurrent] = useState('0');
   const [goalCategory, setGoalCategory] = useState<NomadFinancialGoal['category']>('emergency');
-  const [goalDeadline, setGoalDeadline] = useState('2026-12-31');
+  const [goalDeadline, setGoalDeadline] = useState(localToday);
 
   // Calculations
   const totalIncomeUSD = state.incomes.reduce((acc, inc) => acc + inc.monthlyAmountUSD, 0);
@@ -210,13 +211,13 @@ export const FinanceTab: React.FC<FinanceTabProps> = ({
   const currentRunwayMonths = customBurnUSD>0?calculateRunway(totalSavings, customBurnUSD).toFixed(1):'—';
 
   // Handlers
-  const handleSaveExpense = (e: React.FormEvent) => {
+  const handleSaveExpense = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!expDescription || !expAmount) return;
 
     const parsedAmount = parseFloat(expAmount);
     const amountUSD = convertedAmount(parsedAmount,expCurrency,expCurrency==='USD'?1:Number(expRate));
-    if(amountUSD===null||!expDate){setFormError('Enter a positive amount, valid date and USD per currency unit.');return;}
+    if(amountUSD===null||!validInterval(expDate,expDate)){setFormError('Enter a positive amount, valid date and USD per currency unit.');return;}
     setFormError('');
 
     const newExpense: NomadExpense = {
@@ -231,14 +232,15 @@ export const FinanceTab: React.FC<FinanceTabProps> = ({
       notes: expNotes,
     };
 
-    onAddExpense(newExpense);
+    if(lock.current)return;lock.current=true;setSaving(true);
+    try{await onAddExpense(newExpense);}catch{setFormError('Could not save locally. Your form has been retained.');return;}finally{lock.current=false;setSaving(false);}
     setIsAddExpenseOpen(false);
     setExpDescription('');
     setExpAmount('');
     setExpNotes('');
   };
 
-  const handleSaveIncome = (e: React.FormEvent) => {
+  const handleSaveIncome = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!incSource || !incAmount) return;
 
@@ -259,16 +261,18 @@ export const FinanceTab: React.FC<FinanceTabProps> = ({
       notes: incNotes,
     };
 
-    onAddIncome(newIncome);
+    if(lock.current)return;lock.current=true;setSaving(true);
+    try{await onAddIncome(newIncome);}catch{setFormError('Could not save locally. Your form has been retained.');return;}finally{lock.current=false;setSaving(false);}
     setIsAddIncomeOpen(false);
     setIncSource('');
     setIncAmount('');
     setIncNotes('');
   };
 
-  const handleSaveGoal = (e: React.FormEvent) => {
+  const handleSaveGoal = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!goalTitle || !goalTarget) return;
+    if (!goalTitle.trim() || !goalTarget || !amountValid(Number(goalTarget)) || Number(goalTarget)<=0 || !amountValid(Number(goalCurrent)) || Number(goalCurrent)>Number(goalTarget) || !validInterval(goalDeadline,goalDeadline)){setFormError('Enter a positive goal, valid saved amount and deadline.');return;}
+    setFormError('');
 
     const categoryImages: Record<NomadFinancialGoal['category'], string> = {
       emergency: 'https://images.unsplash.com/photo-1559526324-4b87b5e36e44?auto=format&fit=crop&w=600&q=80',
@@ -288,17 +292,20 @@ export const FinanceTab: React.FC<FinanceTabProps> = ({
       imageUrl: categoryImages[goalCategory],
     };
 
-    onAddGoal(newGoal);
+    if(lock.current)return;lock.current=true;setSaving(true);
+    try{await onAddGoal(newGoal);}catch{setFormError('Could not save locally. Your form has been retained.');return;}finally{lock.current=false;setSaving(false);}
     setIsAddGoalOpen(false);
     setGoalTitle('');
     setGoalTarget('');
     setGoalCurrent('0');
   };
 
-  const handleFundGoalSubmit = (e: React.FormEvent) => {
+  const handleFundGoalSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!fundingGoalId || fundingAmount <= 0) return;
-    onUpdateGoal(fundingGoalId, fundingAmount);
+    if (!fundingGoalId || !amountValid(fundingAmount) || fundingAmount <= 0){setFormError('Enter a positive funding amount.');return;}
+    setFormError('');
+    if(lock.current)return;lock.current=true;setSaving(true);
+    try{await onUpdateGoal(fundingGoalId, fundingAmount);}catch{setFormError('Could not save locally. Your form has been retained.');return;}finally{lock.current=false;setSaving(false);}
     setFundingGoalId(null);
     setFundingAmount(250);
   };
@@ -520,6 +527,7 @@ export const FinanceTab: React.FC<FinanceTabProps> = ({
             currentCity={state.currentCity}
             onAddExpense={onAddExpense}
             onPrefillModal={(preset) => {
+              setFormError('');setExpRate('');setExpDate(localToday());setExpNotes('');
               setExpDescription(preset.description);
               setExpAmount(preset.amount);
               setExpCurrency(preset.currency);
@@ -962,7 +970,7 @@ export const FinanceTab: React.FC<FinanceTabProps> = ({
                 Cancel
               </button>
               <button
-                type="submit"
+                type="submit" disabled={saving}
                 className="flex-1 py-2.5 bg-orange-500 hover:bg-orange-600 text-white font-semibold rounded-xl text-xs shadow-xs cursor-pointer transition-colors"
               >
                 Save Expense
@@ -1086,7 +1094,7 @@ export const FinanceTab: React.FC<FinanceTabProps> = ({
                 Cancel
               </button>
               <button
-                type="submit"
+                type="submit" disabled={saving}
                 className="flex-1 py-2.5 bg-orange-500 hover:bg-orange-600 text-white font-semibold rounded-xl text-xs shadow-xs cursor-pointer transition-colors"
               >
                 Add Stream
@@ -1102,7 +1110,7 @@ export const FinanceTab: React.FC<FinanceTabProps> = ({
           <form 
             onSubmit={handleSaveGoal}
             className="bg-white rounded-xl p-6 max-w-md w-full shadow-2xl border border-stone-200/80 space-y-4 animate-in fade-in zoom-in-95"
-          >
+          >{formError&&<p role="alert" className="text-xs text-red-700">{formError}</p>}
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-lg bg-orange-50 text-orange-600 flex items-center justify-center border border-orange-200/60 shadow-xs">
@@ -1196,7 +1204,7 @@ export const FinanceTab: React.FC<FinanceTabProps> = ({
                 Cancel
               </button>
               <button
-                type="submit"
+                type="submit" disabled={saving}
                 className="flex-1 py-2.5 bg-orange-500 hover:bg-orange-600 text-white font-semibold rounded-xl text-xs shadow-xs cursor-pointer transition-colors"
               >
                 Save Goal
@@ -1212,7 +1220,7 @@ export const FinanceTab: React.FC<FinanceTabProps> = ({
           <form 
             onSubmit={handleFundGoalSubmit}
             className="bg-white rounded-xl p-6 max-w-sm w-full shadow-2xl border border-stone-200/80 space-y-4 animate-in fade-in zoom-in-95"
-          >
+          >{formError&&<p role="alert" className="text-xs text-red-700">{formError}</p>}
             <div className="flex items-center justify-between">
               <h4 className="font-semibold text-stone-900 text-base font-display">Deposit to Goal</h4>
               <button
@@ -1245,7 +1253,7 @@ export const FinanceTab: React.FC<FinanceTabProps> = ({
                 Cancel
               </button>
               <button
-                type="submit"
+                type="submit" disabled={saving}
                 className="flex-1 py-2.5 bg-orange-500 hover:bg-orange-600 text-white font-semibold rounded-xl text-xs shadow-xs cursor-pointer transition-colors"
               >
                 Confirm Deposit

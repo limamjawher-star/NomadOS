@@ -1,0 +1,32 @@
+name: NomadOS dependency release audit
+on:
+  pull_request:
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  dependency-audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Report dependency findings (all and production-only)
+        run: |
+          mkdir -p artifacts/dependency-audit
+          npm audit --json > artifacts/dependency-audit/all.json || true
+          npm audit --omit=dev --json > artifacts/dependency-audit/production.json || true
+          node scripts/dependency-audit.mjs
+      - name: Upload audit evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dependency-audit
+          path: artifacts/dependency-audit/
+          retention-days: 7

@@ -120,45 +120,50 @@ function Workspace() {
     else storeState.addTrip(trip);
     showToast('Trip added!'); 
   };
-  const handleDeleteTrip = async (id: any) => { 
+  const handleDeleteTrip = async (id: any) => {try{ 
     if(authUser) { await AppServices.deleteTrip(authUser.id, id); SyncService.syncAll(authUser.id); }
     else storeState.deleteTrip(id);
     showToast('Trip deleted!'); 
+    }catch{showToast('Local change could not be saved. Retry.');}
   };
   const handleAddExpense = async (exp: any) => { 
     if(authUser) { await AppServices.addExpense(authUser.id, exp); SyncService.syncAll(authUser.id); }
     else storeState.addExpense(exp);
     showToast(`Expense logged: $${exp.amountUSD}`); 
   };
-  const handleDeleteExpense = async (id: any) => { 
+  const handleDeleteExpense = async (id: any) => {try{ 
     if(authUser) { await AppServices.deleteExpense(authUser.id, id); SyncService.syncAll(authUser.id); }
     else storeState.deleteExpense(id);
     showToast('Expense removed'); 
+    }catch{showToast('Local change could not be saved. Retry.');}
   };
   const handleAddSchengenStay = async (stay: any) => { 
     if(authUser) { await AppServices.addSchengenStay(authUser.id, stay); SyncService.syncAll(authUser.id); }
     else storeState.addSchengenStay(stay);
     showToast(`Recorded stay in ${stay.country}`); 
   };
-  const handleDeleteSchengenStay = async (id: any) => { 
+  const handleDeleteSchengenStay = async (id: any) => {try{ 
     if(authUser) { await AppServices.deleteSchengenStay(authUser.id, id); SyncService.syncAll(authUser.id); }
     else storeState.deleteSchengenStay(id);
     showToast('Schengen stay entry removed'); 
+    }catch{showToast('Local change could not be saved. Retry.');}
   };
   const handleAddIncome = async (inc: any) => { 
     if(authUser) { await AppServices.addIncome(authUser.id, inc); SyncService.syncAll(authUser.id); }
     else storeState.addIncome(inc);
     showToast(`Income stream added: +$${inc.monthlyAmountUSD}/mo`); 
   };
-  const handleDeleteIncome = async (id: any) => { 
+  const handleDeleteIncome = async (id: any) => {try{ 
     if(authUser) { await AppServices.deleteIncome(authUser.id, id); SyncService.syncAll(authUser.id); }
     else storeState.deleteIncome(id);
     showToast('Income stream removed'); 
+    }catch{showToast('Local change could not be saved. Retry.');}
   };
   const handleUpdateGoal = async (id: any, amount: any) => { 
     if(authUser) { 
       const goal = liveGoals.find(g => g.id === id);
-      if(goal) await AppServices.updateGoal(authUser.id, id, Math.min(goal.current_usd + amount, goal.target_usd));
+      if(!goal)throw Error('Goal not found');
+      await AppServices.updateGoal(authUser.id, id, Math.min(goal.current_usd + amount, goal.target_usd));
       SyncService.syncAll(authUser.id);
     }
     else storeState.updateGoal(id, amount);
@@ -170,14 +175,16 @@ function Workspace() {
     showToast(`New goal created: ${goal.title}`); 
   };
   
-  const handleUpdateTaxPresence = async (id: any, days: any) => { 
+  const handleUpdateTaxPresence = async (id: any, days: any) => {try{ 
     if(authUser) {
       const tp = state.taxPresences.find(t => t.id === id);
-      if(tp) await AppServices.updateTaxPresence(authUser.id, { ...tp, daysSpent: days });
+      if(!tp){showToast('Presence record not found');return;}
+      await AppServices.updateTaxPresence(authUser.id, { ...tp, daysSpent: days });
       SyncService.syncAll(authUser.id);
     }
     else storeState.updateTaxPresence(id, days);
     showToast('Tax residency days updated'); 
+    }catch{showToast('Local change could not be saved. Retry.');}
   };
 
   const handleUpdateUser = async (updated: any) => { if(authUser) await savePreferences(updated); else storeState.updateUser(updated); showToast('Profile updated!'); };
