@@ -7,6 +7,8 @@ import {NotificationCenter} from '../features/notifications/NotificationCenter';
 import {localToday} from '../utils/compliance';
 import { HomeDashboard } from '../features/dashboard/HomeDashboard';
 import { ExploreTab } from '../features/explore/ExploreTab';
+import {useBilling} from '../features/billing/useBilling';
+import {BillingPanel} from '../features/billing/BillingPanel';
 import { ProfileTab } from '../features/profile/ProfileTab';
 import { TravelTab } from '../features/travel/TravelTab';
 import { SocialTab } from '../features/community/SocialTab';
@@ -43,6 +45,7 @@ function Workspace() {
   const storeState = useNomadStore();
   const { user: authUser, signOut, savePreferences } = useAuth();
   const financeController=useFinanceSettings(authUser?.id);
+  const billing=useBilling(authUser?.id);
   const reminderController=useReminders(authUser?.id);
   const [today,setToday]=useState(localToday);
   useEffect(()=>{const timer=window.setInterval(()=>setToday(localToday()),60000);return()=>window.clearInterval(timer);},[]);
@@ -213,9 +216,10 @@ function Workspace() {
             <div hidden={activeTab!=='alerts'}><NotificationCenter controller={reminderController} items={reminders} owner={authUser?.id} onNavigate={navigate}/></div>
             {activeTab === 'vault' && <DocumentVault owner={authUser?.id} onSignIn={()=>setIsAuthOpen(true)}/>}
             {activeTab === 'finance' && <FinanceTab financeController={financeController} state={state as any} onAddExpense={handleAddExpense} onDeleteExpense={handleDeleteExpense} onAddIncome={handleAddIncome} onDeleteIncome={handleDeleteIncome} onUpdateGoal={handleUpdateGoal} onAddGoal={handleAddGoal} onUpdateTaxBuffer={handleUpdateTaxBuffer} onUpdateMonthlyBudget={handleUpdateMonthlyBudget} onOpenPricing={() => setIsPricingOpen(true)} />}
-            {activeTab === 'ai' && <AIConciergeTab onSignIn={()=>setIsAuthOpen(true)} state={state as any} onNavigateTab={setActiveTab} onOpenPricing={() => setIsPricingOpen(true)} isPro={state.user?.isPro || false} />}
+            {activeTab === 'ai' && <AIConciergeTab onSignIn={()=>setIsAuthOpen(true)} state={state as any} onNavigateTab={setActiveTab} onOpenPricing={() => setIsPricingOpen(true)} isPro={billing.status?.pro===true} />}
             {activeTab === 'explore' && <ExploreTab state={state as any} onAddCityToTrip={handleAddCityToTrip} onOpenPricing={() => setIsPricingOpen(true)} isPro={state.user?.isPro || false} />}
             {activeTab === 'social' && <SocialTab state={state as any} onToggleEventRSVP={storeState.toggleEventRSVP} onAddEvent={storeState.addEvent} onSetCity={storeState.setCity} onNavigateTab={setActiveTab} />}
+            {activeTab === 'me' && authUser && <BillingPanel controller={billing} onPricing={()=>setIsPricingOpen(true)}/>}
             {activeTab === 'me' && <ProfileTab state={state as any} onUpdateUser={handleUpdateUser} onOpenPricing={() => setIsPricingOpen(true)} onOpenAuth={() => authUser ? setIsOnboardingOpen(true) : setIsAuthOpen(true)} onSignOut={handleSignOut} onAddCountryVisited={code=>{if(authUser) void savePreferences({countriesVisited:[...state.user.countriesVisited,code]}).catch(()=>showToast('Could not save country. Try again.')); else storeState.addCountryVisited(code);}} onViewLanding={() => setViewMode('landing')} />}
           </main>
           <Navigation activeTab={activeTab} onSelectTab={navigate} />

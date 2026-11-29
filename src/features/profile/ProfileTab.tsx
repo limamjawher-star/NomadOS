@@ -203,7 +203,7 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
 
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">{[{label:'Countries recorded',value:state.user.countriesVisited.length},{label:'Trips recorded',value:state.trips.length},{label:'Upcoming trips',value:metrics.upcoming.length}].map(m=><div className="nd-card" key={m.label}><p className="nd-metric-label">{m.label}</p><p className="nd-metric">{m.value}</p></div>)}</div>
       <section className="nd-card space-y-3"><div className="nd-section-head"><h2>Profile completion</h2><span className="text-sm font-semibold">{metrics.complete}/{metrics.fieldCount}</span></div><div className="nd-progress"><div style={{width:metrics.complete/metrics.fieldCount*100+'%'}}/></div><p className="text-xs text-stone-600">Name, username, nationality, profession and bio.</p><button className="nd-secondary" onClick={()=>setIsEditing(true)}>Edit profile</button></section>
-      <section className="nd-card flex flex-wrap items-center justify-between gap-3"><div><h3 className="font-semibold">Your plan</h3><p className="text-xs text-stone-600 mt-1">Free beta · paid subscriptions are not yet available.</p></div><button className="nd-secondary" onClick={onOpenPricing}>View planned pricing</button></section>
+      <section className="nd-card flex flex-wrap items-center justify-between gap-3"><div><h3 className="font-semibold">Your plan</h3><p className="text-xs text-stone-600 mt-1">Compare the planned Free and Pro features.</p></div><button className="nd-secondary" onClick={onOpenPricing}>Compare plans</button></section>
       {/* Countries Visited / Passport Stamps */}
       <div className="space-y-3">
         <div className="flex items-center justify-between">
