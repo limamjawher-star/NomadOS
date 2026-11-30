@@ -93,15 +93,15 @@ export function ExploreTab({ state, onAddCityToTrip, onAddTrip }: Props) {
 
   return (
     <div id="explore-view" className="max-w-5xl mx-auto space-y-5">
-      <header className="nd-consumer-intro nd-explore-intro"><div><p className="nd-eyebrow">FIND YOUR NEXT HOME</p>
+      <header className="nd-consumer-intro nd-explore-intro"><div>
         <h1 className="nd-page-title mt-2">Explore</h1>
         <p className="text-sm text-stone-600 mt-2">
-          Find a destination, check official guidance and turn your idea into a trip.
+          Find your next destination.
         </p></div><Compass size={48} strokeWidth={1.1} className="text-orange-700 shrink-0" aria-hidden="true"/>
       </header>
 
       <section className="nd-discovery-search"><label><Search size={21} aria-hidden="true"/><input aria-label="Search destinations" type="search" placeholder="Where would you like to go?" value={query} onChange={e=>{setQuery(e.target.value);setShowAll(false);setShowDirectory(true);}}/></label>{query&&<button type="button" aria-label="Clear destination search" onClick={()=>{setQuery('');setShowDirectory(false);}}><X size={18}/></button>}</section>
-      {!query&&filter==='all'&&<section className="space-y-3"><div className="nd-section-head"><h2>Places to explore</h2><span className="text-xs text-stone-500">Selected destinations</span></div><div className="nd-photo-rail">{destinationPhotos.map(p=><button key={p.code} type="button" className="nd-photo-card" onClick={()=>{setCountry(p.code);setCity(p.city);setError('');setNotice('');}}><DestinationPhoto image={p.image} label={p.city}/><strong>{p.city}</strong><span>{p.country} <ArrowUpRight size={14}/></span></button>)}</div></section>}
+      {!query&&filter==='all'&&<section className="space-y-3"><div className="nd-section-head"><h2>Places to explore</h2></div><div className="nd-photo-rail">{destinationPhotos.map(p=><button key={p.code} type="button" className="nd-photo-card" onClick={()=>{setCountry(p.code);setCity(p.city);setError('');setNotice('');}}><DestinationPhoto image={p.image} label={p.city}/><strong>{p.city}</strong><span>{p.country} <ArrowUpRight size={14}/></span></button>)}</div></section>}
       <section className="nd-card space-y-4">
         <div className="nd-section-head"><h2>Country guides</h2><button type="button" className="nd-link" aria-expanded={showDirectory} onClick={()=>setShowDirectory(v=>!v)}>{showDirectory?'Hide directory':'Browse all countries'}</button></div>
 
@@ -237,7 +237,7 @@ export function ExploreTab({ state, onAddCityToTrip, onAddTrip }: Props) {
         )}
 
         <p className="text-xs text-stone-500">
-          Destination guides use your records and reviewed official links. Live city costs and rankings are not available.
+          Official guides and your records. No live prices or rankings.
         </p>
       </section>
 
@@ -253,7 +253,7 @@ export function ExploreTab({ state, onAddCityToTrip, onAddTrip }: Props) {
         ))}
         <p className="text-xs text-stone-500">Links are references, not personalized eligibility decisions.</p>
       </details>
-      <p className="text-xs text-stone-500">Destination photos: {destinationPhotos.map(p=><a key={p.code} href={p.source} target="_blank" rel="noreferrer" className="underline mr-2">{p.city} (Unsplash)</a>)}</p>
+      <details className="nd-photo-credits"><summary>Photo credits</summary>{destinationPhotos.map(p=><a key={p.code} href={p.source} target="_blank" rel="noreferrer" className="underline mr-2">{p.city} (Unsplash)</a>)}</details>
     </div>
   );
 }

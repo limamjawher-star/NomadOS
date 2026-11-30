@@ -92,7 +92,7 @@ export function DocumentVault({ owner, onSignIn }: { owner?: string; onSignIn: (
       <header className="nd-consumer-intro nd-explore-intro"><div>
         <p className="nd-eyebrow">YOUR PRIVATE SPACE</p>
         <h1 className="nd-page-title mt-2">Document vault</h1>
-        <p className="mt-2 text-sm text-stone-600">Organize files and expiry dates in your account.</p></div><FolderLock size={42} strokeWidth={1.2} className="text-orange-700" aria-hidden="true"/>
+        <p className="mt-2 text-sm text-stone-600">Files and expiry dates.</p></div><FolderLock size={42} strokeWidth={1.2} className="text-orange-700" aria-hidden="true"/>
       </header>
 
       <section className="nd-card space-y-2">
@@ -111,7 +111,7 @@ export function DocumentVault({ owner, onSignIn }: { owner?: string; onSignIn: (
         <section className="nd-card nd-empty">
           <FolderLock size={28} />
           <h3>Sign in to use the vault</h3>
-          <p>Guest uploads are disabled.</p>
+          <p>Sign in to upload test files.</p>
           <button className="nd-primary" onClick={onSignIn}>
             Sign in
           </button>

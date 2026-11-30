@@ -99,3 +99,20 @@
 .nd-consumer .nd-glass-lens{background:radial-gradient(ellipse at 50% 0%,#ffffffee,transparent 65%),linear-gradient(140deg,#fff7eddf,#fed7aa99);box-shadow:inset 0 2px 2px #fff,inset 0 -2px 2px #c2410c22,0 0 0 1px #fdba7480,0 4px 9px -5px #9a34125c}
 @media(max-width:639px){.nd-consumer .nd-photo-rail{display:grid;grid-template-columns:repeat(3,minmax(144px,1fr));overflow-x:auto;gap:12px;scroll-snap-type:x proximity;padding:3px 1px 8px}.nd-consumer .nd-photo-card{scroll-snap-align:start}.nd-consumer .nd-explore-intro{background:none;border:0;padding:0}.nd-consumer .nd-explore-intro>svg{display:none}.nd-consumer .nd-community-hero{padding:16px;gap:10px}.nd-consumer .nd-journey-hero:not(.nd-journey-photo){min-height:190px}.nd-consumer .nd-consumer-intro{gap:10px}.nd-consumer .nd-consumer-sections{margin-bottom:12px}}
 @media(prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active){.nd-consumer .nd-glass-lens{background:#ffedd5;box-shadow:none}.nd-consumer .nd-money-hero,.nd-consumer .nd-community-guest-hero{background:#fff}}
+
+/* Image-led consumer surfaces; original orange and neutral tokens. */
+.nd-consumer .nd-photo-rail{grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}
+.nd-consumer .nd-photo-card .nd-destination-photo{aspect-ratio:4/5;border-radius:18px}
+.nd-consumer .nd-photo-card{gap:5px}
+.nd-consumer .nd-community-photo{padding:0;gap:0;overflow:hidden;background:white;justify-content:flex-start}
+.nd-consumer .nd-community-photo>.nd-destination-photo{aspect-ratio:16/7;border-radius:0}
+.nd-consumer .nd-community-photo>.nd-community-copy{padding:16px 18px 8px}
+.nd-consumer .nd-community-photo>.nd-city-chips{padding:0 18px 12px}
+.nd-consumer .nd-community-photo>.nd-secondary{margin:0 18px 18px}
+.nd-consumer .nd-community-guest-hero>.nd-destination-photo{aspect-ratio:16/7;border-radius:16px}
+.nd-consumer .nd-trip-photo{width:72px;flex-shrink:0}
+.nd-consumer .nd-trip-photo .nd-destination-photo{aspect-ratio:1;border-radius:12px}
+.nd-consumer .nd-photo-credits{font-size:.75rem;color:#78716c}
+.nd-consumer .nd-photo-credits summary{cursor:pointer;min-height:32px;padding:8px 0}
+@media(max-width:1050px){.nd-consumer .nd-photo-rail{grid-template-columns:repeat(5,minmax(150px,1fr));overflow-x:auto;scroll-snap-type:x proximity;padding:3px 1px 8px}.nd-consumer .nd-photo-card{scroll-snap-align:start}}
+@media(max-width:639px){.nd-consumer .nd-photo-rail{grid-template-columns:repeat(5,minmax(142px,44%));gap:12px}.nd-consumer .nd-community-photo{padding:0}.nd-consumer .nd-community-photo>.nd-destination-photo{aspect-ratio:16/8}.nd-consumer .nd-trip-photo{width:52px}.nd-consumer .nd-community-guest-hero{padding:14px;gap:10px}}

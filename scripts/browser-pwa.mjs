@@ -84,6 +84,12 @@ try{
    assert.equal(await page.getByText('This page could not open',{exact:true}).count(),0);await shot(tab.toLowerCase().replaceAll(' ','-'));
   }
   await selectTab('Explore');
+  const photoRail=page.locator('.nd-photo-rail');
+  await photoRail.waitFor();
+  assert.equal(await photoRail.getByRole('button').count(),5,'Five featured destinations');
+  await photoRail.locator('.nd-photo-fallback').first().waitFor();
+  await page.getByRole('button',{name:'Barcelona Spain',exact:false}).click();
+  await page.getByRole('heading',{name:'Plan a trip to Spain',exact:true}).waitFor();
   await page.getByRole('button',{name:'Lisbon Portugal',exact:false}).click();
   await page.getByRole('heading',{name:'Plan a trip to Portugal',exact:true}).waitFor();
   await page.getByRole('searchbox',{name:'Search destinations'}).fill('Japan');
