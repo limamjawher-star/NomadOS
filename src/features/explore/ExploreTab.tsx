@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Compass, ExternalLink, Plane, ShieldCheck } from 'lucide-react';
+import { Compass, ExternalLink, Plane, ShieldCheck, ArrowUpRight, MapPin } from 'lucide-react';
 import type { NomadCity, NomadState, TripDestination } from '../../types';
 import { localToday, RULE_SOURCES } from '../../utils/compliance';
 import { buildCountrySummary, filterCountries, validateQuickTrip } from './exploreModel';
@@ -20,6 +20,7 @@ export function ExploreTab({ state, onAddCityToTrip, onAddTrip }: Props) {
   const [city, setCity] = useState('');
   const [arrivalDate, setArrivalDate] = useState(today);
   const [departureDate, setDepartureDate] = useState(today);
+  const [showAll, setShowAll] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -88,12 +89,11 @@ export function ExploreTab({ state, onAddCityToTrip, onAddTrip }: Props) {
 
   return (
     <div id="explore-view" className="max-w-5xl mx-auto space-y-5">
-      <header>
-        <p className="nd-eyebrow">Research destinations</p>
+      <header className="nd-consumer-intro nd-explore-intro"><div><p className="nd-eyebrow">FIND YOUR NEXT HOME</p>
         <h1 className="nd-page-title mt-2">Explore</h1>
         <p className="text-sm text-stone-600 mt-2">
-          Start with official information and your real travel records instead of unverified city rankings.
-        </p>
+          Find a destination, check official guidance and turn your idea into a trip.
+        </p></div><Compass size={48} strokeWidth={1.1} className="text-orange-700 shrink-0" aria-hidden="true"/>
       </header>
 
       <section className="nd-card space-y-4">
@@ -113,7 +113,7 @@ export function ExploreTab({ state, onAddCityToTrip, onAddTrip }: Props) {
             <button
               key={id}
               type="button"
-              onClick={() => setFilter(id)}
+              onClick={() => {setFilter(id);setShowAll(false);}}
               className={filter === id ? 'nd-primary' : 'nd-secondary'}
             >
               {label}
@@ -127,7 +127,7 @@ export function ExploreTab({ state, onAddCityToTrip, onAddTrip }: Props) {
             <input
               type="search"
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              onChange={(e) => {setQuery(e.target.value);setShowAll(false);}}
               className="block w-full rounded-xl border border-stone-200 p-3 mt-1 text-sm"
               placeholder="Search country or ISO code"
             />
@@ -153,6 +153,11 @@ export function ExploreTab({ state, onAddCityToTrip, onAddTrip }: Props) {
           </label>
         </div>
 
+        <div className="nd-destination-grid" aria-label="Destination cards">
+          {(showAll?matches:matches.slice(0,12)).map(c=><button key={c.code} type="button" aria-pressed={country===c.code} className="nd-destination-card" onClick={()=>{setCountry(c.code);setError('');setNotice('');}}><span className="nd-destination-art" aria-hidden="true"><MapPin size={25} strokeWidth={1.5}/><span>{c.code}</span></span><span className="nd-destination-name">{c.name}</span><span className="text-xs text-stone-600">Country guide <ArrowUpRight size={13} className="inline"/></span></button>)}
+        </div>
+        {!matches.length&&<p className="text-sm text-stone-600">No countries match. Try another search.</p>}
+        {matches.length>12&&<button type="button" className="nd-secondary" onClick={()=>setShowAll(v=>!v)}>{showAll?'Show fewer countries':'Show all '+matches.length+' countries'}</button>}
         {summary && (
           <div className="space-y-4 pt-2 border-t border-stone-100">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -262,7 +267,7 @@ export function ExploreTab({ state, onAddCityToTrip, onAddTrip }: Props) {
         )}
 
         <p className="text-xs text-stone-500">
-          No unverified live prices, Wi-Fi speeds, safety rankings, GPS activity or workspace listings are fabricated.
+          Destination guides use your records and reviewed official links. Live city costs and rankings are not available.
         </p>
       </section>
 

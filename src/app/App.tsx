@@ -1,6 +1,6 @@
 import React, { useEffect, useState, lazy, Suspense } from 'react';
 import { useNomadStore } from '../stores/useNomadStore';
-import { Navigation } from '../components/navigation/Navigation';
+import { Navigation, WorkspaceSections } from '../components/navigation/Navigation';
 import {useReminders} from '../features/notifications/useReminders';
 import {buildReminders} from '../features/notifications/reminderModel';
 import {localToday} from '../utils/compliance';
@@ -225,12 +225,13 @@ function Workspace() {
           /></Suspense></PageBoundary>
         </main>
       ) : (
-        <div className="nomados-workspace w-full min-h-screen flex flex-col lg:pl-60">
+        <div className="nomados-workspace nd-consumer w-full min-h-screen flex flex-col lg:pl-60">
           <a href="#workspace-content" className="nd-skip-link">Skip to workspace content</a>
           <TopHeader reminderCount={reminders.length} state={state as any} activeTab={activeTab} onNavigateTab={navigate} onOpenPricing={() => setIsPricingOpen(true)} />
           {authUser && <SyncStatus userId={authUser.id} />}
           {!authUser && <div className="bg-orange-50 px-4 py-2 text-center text-xs text-stone-700">Guest preview · Changes are temporary. <button className="font-semibold underline" onClick={() => setIsAuthOpen(true)}>Sign in</button></div>}
           <main id="workspace-content" tabIndex={-1} className="flex-1 w-full max-w-[1440px] mx-auto min-w-0 px-4 sm:px-7 xl:px-10 pt-6 sm:pt-8 pb-28 lg:pb-12">
+            <WorkspaceSections activeTab={activeTab} onSelectTab={navigate}/>
             <PageBoundary key={activeTab}><Suspense fallback={<PageLoading/>}>
             {activeTab === 'home' && <HomeDashboard reminderCount={reminders.length} state={state as any} onOpenCompliance={()=>{setNewTripRequest(0);setTravelStart('visas');setActiveTab('travel');window.scrollTo(0,0);}} onOpenNewTrip={()=>{setTravelStart('trips');setNewTripRequest(n=>n+1);setActiveTab('travel');window.scrollTo(0,0);}} onNavigateTab={navigate} onOpenPricing={() => setIsPricingOpen(true)} onOpenOnboarding={() => setIsOnboardingOpen(true)} onToggleEventRSVP={storeState.toggleEventRSVP} onOpenCreateMeetup={() => setActiveTab('social')} />}
 

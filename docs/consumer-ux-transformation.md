@@ -1,0 +1,7 @@
+# NomadOS consumer UX transformation — foundation
+Five top-level destinations: Home, Explore, Community, My Journey, My Life. Existing route IDs, account security and data handlers remain unchanged. Journey groups trips/visa/day planning with relocation; My Life groups finance, vault, account, assistant and reminders. Header notifications and account remain shortcuts.
+
+Home now prioritizes actual next/current trip, Community, quick actions and essentials with non-photographic decorative travel art. Explore exposes real country options as selectable cards, not invented city metrics. Community surfaces actual trip cities as filters, improved meetup cards and clear private-by-default onboarding. Existing member directory, reporting and RSVP actions remain intact. All new styling is scoped to the consumer workspace. No new packages, public homepage changes, network imagery, or database changes.
+
+## Release gates
+Run full database, dependency, Auth/Storage and application quality gates. Chromium tests cover the new five-destination navigation, drag, contextual routes and preserved homepage. Verify with a signed-in beta account and review desktop/mobile screenshots before deployment. These changes do not implement trip-overlap sharing, messaging, maps, groups, live destination data, or new backend functionality. Those require separate consent/privacy design and real data.
