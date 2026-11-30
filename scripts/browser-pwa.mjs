@@ -39,6 +39,26 @@ try{
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Workspace overflow at '+width);
   await shot('overview');
   const nav=page.getByRole('navigation',{name:width>=1024?'Desktop workspace':'Mobile workspace'});
+  if(width>=1024){
+   await page.getByRole('button',{name:'Collapse sidebar'}).click();
+   await page.locator('.nd-glass-sidebar[data-collapsed=true]').waitFor();
+   await nav.getByRole('button',{name:'Travel',exact:true}).waitFor();
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Collapsed sidebar overflow');
+   await shot('glass-sidebar-collapsed');
+   await page.getByRole('button',{name:'Expand sidebar'}).click();
+   await page.locator('.nd-glass-sidebar[data-collapsed=false]').waitFor();
+  }else{
+   await nav.locator('.nd-glass-lens').waitFor();
+   const bounds=await nav.boundingBox();assert.ok(bounds,'Mobile glass bar missing');
+   await page.mouse.move(bounds.x+bounds.width*.1,bounds.y+bounds.height/2);
+   await page.mouse.down();
+   await page.mouse.move(bounds.x+bounds.width*.5,bounds.y+bounds.height/2,{steps:8});
+   await page.mouse.up();
+   await page.getByRole('heading',{name:'Monthly expense report',exact:true}).waitFor();
+   assert.equal(await nav.getByRole('button',{name:'Finance',exact:true}).getAttribute('aria-current'),'page');
+   await shot('glass-mobile-drag');
+   await nav.getByRole('button',{name:'Overview',exact:true}).click();
+  }
   await nav.getByRole('button',{name:'Travel',exact:true}).click();await page.getByRole('heading',{name:'Travel',exact:true}).waitFor();await shot('travel');
   await page.getByRole('button',{name:'Day Plan',exact:true}).click();
   const planner=page.getByRole('heading',{name:'Day planner',exact:true});await planner.waitFor();
@@ -84,7 +104,7 @@ try{
   if(width<1024){const more=nav.getByRole('button',{name:'More',exact:true});await more.click();await page.keyboard.press('Escape');assert.ok(await more.evaluate(el=>el===document.activeElement));}
   await selectTab('Documents');await page.getByRole('button',{name:'Sign in',exact:true}).last().waitFor();
   assert.equal(await page.getByRole('button',{name:'Upload test file',exact:true}).count(),0);
-  await selectTab('Community');await page.getByText('Community is not available during beta',{exact:true}).waitFor();
+  await selectTab('Community');await page.getByRole('heading',{name:'Sign in to join NomadOS Community',exact:true}).waitFor();
   await selectTab('Overview');await page.getByRole('textbox',{name:'Search workspace'}).fill('finance');
   await page.getByRole('button',{name:'Finance finance',exact:true}).click();
   await page.getByRole('heading',{name:'Monthly expense report',exact:true}).waitFor();
