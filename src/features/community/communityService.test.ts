@@ -13,7 +13,8 @@ const mockState = vi.hoisted(() => ({
 vi.mock('../../lib/supabase', () => {
   const makeQuery = (table: string) => {
     const filters: Array<[string, string, unknown]> = [];
-    let orderCol = 'id';
+    const orderCols: string[] = [];
+    let offset=0;
     let payload: Record<string, unknown> | null = null;
     let mode: 'select' | 'insert' | 'upsert' | 'update' | 'delete' = 'select';
 
@@ -28,8 +29,8 @@ vi.mock('../../lib/supabase', () => {
         if (op === 'gt') rows = rows.filter((r) => String(r[col]) > String(val));
         if (op === 'in') rows = rows.filter((r) => (val as unknown[]).includes(r[col]));
       }
-      rows.sort((a, b) => String(a[orderCol] ?? '').localeCompare(String(b[orderCol] ?? '')));
-      return rows.slice(0, mockState.serverRowCap);
+      rows.sort((a,b)=>{for(const col of orderCols.length?orderCols:['id']){const cmp=String(a[col]??'').localeCompare(String(b[col]??''));if(cmp)return cmp;}return 0;});
+      return rows.slice(offset,offset+mockState.serverRowCap);
     };
 
     const q: Record<string, unknown> = {
@@ -47,10 +48,11 @@ vi.mock('../../lib/supabase', () => {
         return q;
       },
       order: (col: string) => {
-        orderCol = col;
+        orderCols.push(col);
         return q;
       },
       limit: () => q,
+      range: (from:number) => {offset=from;return q;},
       insert: (data: Record<string, unknown>) => {
         mode = 'insert';
         payload = data;
@@ -194,16 +196,20 @@ describe('communityService reliability', () => {
     mockState.rsvps = [
       { event_id: 'ev-1', user_id: 'user-a', status: 'going' },
       { event_id: 'ev-1', user_id: 'user-b', status: 'going' },
+      { event_id: 'ev-1', user_id: 'user-c', status: 'going' },
+      { event_id: 'ev-2', user_id: 'user-a', status: 'going' },
+      { event_id: 'ev-2', user_id: 'user-d', status: 'interested' },
     ];
 
     const list = await listCommunityEvents('user-a');
     expect(list.map((e) => e.id)).toEqual(['ev-1', 'ev-2', 'ev-3']);
-    expect(list[0].goingCount).toBe(2);
-    expect(list[0].spotsLeft).toBe(3);
+    expect(list[0].goingCount).toBe(3);
+    expect(list[0].spotsLeft).toBe(2);
     expect(list[0].isGoing).toBe(true);
     expect(list[0].isHost).toBe(true);
-    expect(list[1].goingCount).toBe(0);
-    expect(list[1].isGoing).toBe(false);
+    expect(list[1].goingCount).toBe(1);
+    expect(list[1].isGoing).toBe(true);
+    expect(list[2].goingCount).toBe(0);
   });
 
   it('creates a real event, auto-RSVPs the host, and blocks host cancellation by non-host', async () => {

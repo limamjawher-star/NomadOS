@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'src/features/auth/**'
+      - 'src/features/community/**'
       - 'src/services/**'
       - 'src/lib/supabase.ts'
       - 'package-lock.json'
