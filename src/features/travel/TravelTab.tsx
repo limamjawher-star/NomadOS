@@ -1,3 +1,4 @@
+import {DestinationPhoto,findDestinationPhoto} from '../explore/destinationPhotos';
 import React, { useState, useRef } from 'react';
 import { 
   Plane, 
@@ -196,7 +197,7 @@ export const TravelTab: React.FC<TravelTabProps> = ({
 
   return (
     <div id="travel-view" className="space-y-5 max-w-5xl mx-auto">
-      <header className="nd-consumer-intro nd-explore-intro"><div><p className="nd-eyebrow">YOUR JOURNEY</p><h1 className="nd-page-title mt-2">Travel</h1><p className="mt-2 text-sm text-stone-600">Plan your next stop, revisit your trips and keep important dates in sight.</p></div><button className="nd-primary" onClick={()=>{setTravelError('');setIsAddTripOpen(true);}}><Plus size={18}/> Plan a trip</button></header>
+      <header className="nd-consumer-intro nd-explore-intro"><div><p className="nd-eyebrow">YOUR JOURNEY</p><h1 className="nd-page-title mt-2">Travel</h1><p className="mt-2 text-sm text-stone-600">Trips, plans and important dates.</p></div><button className="nd-primary" onClick={()=>{setTravelError('');setIsAddTripOpen(true);}}><Plus size={18}/> Plan a trip</button></header>
       {/* Subtabs */}
       <div className="flex bg-slate-100 p-1 rounded-xl overflow-x-auto gap-1 no-scrollbar border border-slate-200/80">
         <button
@@ -272,7 +273,7 @@ export const TravelTab: React.FC<TravelTabProps> = ({
               <div>
                 <h3 className="text-sm font-semibold text-stone-900">No upcoming trips</h3>
                 <p className="text-xs text-stone-500 mt-1 max-w-sm mx-auto">
-                  Start planning your nomad journey by adding your first destination.
+                  Add your first destination.
                 </p>
               </div>
               <button
@@ -307,7 +308,7 @@ export const TravelTab: React.FC<TravelTabProps> = ({
                   className="nd-trip-timeline-card bg-white rounded-xl p-4 border border-stone-200/80 shadow-xs flex items-center gap-3.5 justify-between group hover:border-orange-200 transition-colors"
                 >
                   <div className="flex items-center gap-3.5 min-w-0">
-                    {trip.coverUrl ? (
+                    {findDestinationPhoto(trip.city,trip.countryCode) ? (<div className="nd-trip-photo"><DestinationPhoto image={findDestinationPhoto(trip.city,trip.countryCode)?.image} label={trip.city}/></div>) : trip.coverUrl ? (
                       <img
                         src={trip.coverUrl}
                         alt={trip.city}

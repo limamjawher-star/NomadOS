@@ -13,6 +13,7 @@ import {
   Users,
   X,
 } from 'lucide-react';
+import {DestinationPhoto,communityLifestylePhoto} from '../explore/destinationPhotos';
 import { ConfirmDialog } from '../../components/modals/ConfirmDialog';
 import type { NomadState } from '../../types';
 import { COUNTRY_OPTIONS, localToday } from '../../utils/compliance';
@@ -321,11 +322,10 @@ export function SocialTab({ state, ownerId, onSignIn }: Props) {
   if (!ownerId) {
     return (
       <div id="social-view" className="max-w-4xl mx-auto space-y-5">
-        <header className="nd-community-guest-hero"><div className="nd-community-symbol" aria-hidden="true"><Users size={32}/></div>
-          <p className="nd-eyebrow">LIFE IS BETTER TOGETHER</p>
+        <header className="nd-community-guest-hero"><DestinationPhoto image={communityLifestylePhoto.image} label="Community" priority/>
           <h1 className="nd-page-title mt-2">Community</h1>
           <p className="text-sm text-stone-600 mt-2">
-            Find your people wherever life takes you.
+            Find your people.
           </p>
           <div className="nd-community-benefits"><span><CalendarDays size={18}/> Real meetups</span><span><MapPin size={18}/> Trip cities</span><span><ShieldCheck size={18}/> Your privacy</span></div>
         </header>
@@ -333,7 +333,7 @@ export function SocialTab({ state, ownerId, onSignIn }: Props) {
           <Users size={32} />
           <h3>Sign in to join NomadOS Community</h3>
           <p>
-            Find real meetups and meet other travelers. Create a free account to join; your member profile stays private unless you choose to share it.
+            Join meetups. Your profile is private by default.
           </p>
           {onSignIn && (
             <button type="button" className="nd-primary" onClick={onSignIn}>
@@ -349,10 +349,10 @@ export function SocialTab({ state, ownerId, onSignIn }: Props) {
     <div id="social-view" className="max-w-5xl mx-auto space-y-5">
       <header className="nd-consumer-intro nd-community-intro">
         <div>
-          <p className="nd-eyebrow">MEET PEOPLE ALONG THE WAY</p>
+          
           <h1 className="nd-page-title mt-2">Community</h1>
           <p className="text-sm text-stone-600 mt-1">
-            Find your people wherever life takes you. Join or host real meetups and decide what you share.
+            Find people. Join meetups.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -411,10 +411,10 @@ export function SocialTab({ state, ownerId, onSignIn }: Props) {
       {schemaPending && (
         <section className="nd-card space-y-2 border-orange-200 bg-orange-50/70">
           <h2 className="font-semibold text-sm flex items-center gap-2">
-            <ShieldCheck size={18} className="text-orange-700" /> Community database migration pending
+            <ShieldCheck size={18} className="text-orange-700" /> Community is not available yet
           </h2>
           <p className="text-sm text-stone-700">
-            The community tables (<code className="text-xs">supabase/bootstrap/community.sql</code>) have not been applied to this Supabase project yet. Once your administrator applies the migration, live events, RSVPs, opt-in member directory, and safety reports will activate automatically.
+            Meetups and member profiles are not active yet. Your account is unchanged.
           </p>
         </section>
       )}
@@ -603,8 +603,8 @@ export function SocialTab({ state, ownerId, onSignIn }: Props) {
               <h3>No matching meetups yet</h3>
               <p>
                 {events.length === 0
-                  ? 'Be the first to bring people together in your city. Host a meetup or try another destination.'
-                  : 'Try clearing your search or category filter, or host a new meetup.'}
+                  ? 'Host the first meetup in your city.'
+                  : 'Clear filters or host a meetup.'}
               </p>
               <button type="button" className="nd-primary" onClick={() => setShowCreate(true)}>
                 <Plus size={16} /> Host meetup
