@@ -6,3 +6,6 @@ SQL tests verified anonymous denial, private profiles, explicit opt-in, non-host
 
 ## Repository follow-up
 Fix capped RSVP reads through ordered pagination, duplicate detection and explicit failure rather than silent incomplete counts. Concurrent updates can still affect counts; server capacity remains authoritative. Expanded existing disposable local Auth/Storage CI to test Community via actual authenticated API calls (no production credentials). Newly added tests are pending until CI completes. Hosted browser authentication, image rendering, synchronization, document upload, email recovery, payment and optional cloud AI verification remain release gates. No homepage or visual redesign.
+
+## Profile synchronization
+Also applied the existing profiles_sync.sql as nomados_profile_sync_activation after a rollback-only hosted preflight. Verified a new fixture auth row creates its minimal profile, existing profile snapshot stays unchanged, private trigger and operations RPC remain unavailable to authenticated clients. Repeated the insertion test after installation and rolled it back. This validates database trigger behavior, not actual signup/email delivery. No persisted fixture accounts.
