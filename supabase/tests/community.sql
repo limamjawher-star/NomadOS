@@ -112,7 +112,7 @@ end $$;
 
 -- Verify direct calls cannot bypass the trigger, and an authenticated member
 -- cannot forge another member's RSVP.
-do $
+do $$
 begin
  if has_function_privilege('authenticated','nomados_private.enforce_community_rsvp_rules()','EXECUTE') then
   raise exception 'Private trigger is directly executable';
@@ -123,7 +123,7 @@ begin
   raise exception 'Forged RSVP succeeded';
  exception when insufficient_privilege then null;
  end;
-end $;
+end $$;
 
 -- 6. Verify MFA restrictive policy blocks aal1 session when verified factor exists
 reset role;
@@ -140,25 +140,25 @@ begin
 end $$;
 
 select set_config('request.jwt.claim.aal', 'aal2', true);
-do $
+do $$
 begin
  if (select count(*) from public.community_events where id='dddddddd-0000-4000-8000-000000000010') <> 1 then
   raise exception 'Verified MFA member cannot access event';
  end if;
-end $;
+end $$;
 
 -- Host cancellation remains allowed, and new RSVPs to cancelled events fail.
 select set_config('request.jwt.claim.sub', 'aaaaaaaa-0000-4000-8000-000000000001', true);
 select set_config('request.jwt.claim.aal', 'aal1', true);
-do $
+do $$
 declare n int;
 begin
  update public.community_events set status='cancelled' where id='dddddddd-0000-4000-8000-000000000010';
  get diagnostics n=row_count;
  if n<>1 then raise exception 'Host cancellation failed'; end if;
-end $;
+end $$;
 select set_config('request.jwt.claim.sub', 'cccccccc-0000-4000-8000-000000000003', true);
-do $
+do $$
 begin
  begin
   insert into public.community_rsvps(event_id,user_id,status)
@@ -166,5 +166,5 @@ begin
   raise exception 'RSVP to cancelled event succeeded';
  exception when check_violation then null;
  end;
-end $;
+end $$;
 rollback;
