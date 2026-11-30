@@ -55,6 +55,7 @@ export async function listCommunityEvents(owner: string): Promise<CommunityEvent
     if (res.error) throw res.error;
     const rows = (res.data || []) as CommunityEventRow[];
     if (rows.length === 0) break;
+    if (page === MAX_PAGES - 1) throw Error('Community list is too large to verify. Try again later.');
 
     for (const row of rows) {
       if (!row.id || seenEvents.has(row.id) || (cursor && row.id <= cursor)) {
@@ -75,18 +76,35 @@ export async function listCommunityEvents(owner: string): Promise<CommunityEvent
 
   for (let i = 0; i < eventIds.length; i += PAGE_LIMIT) {
     const chunk = eventIds.slice(i, i + PAGE_LIMIT);
-    const rsvpRes = await supabase
-      .from('community_rsvps')
-      .select('event_id, user_id, status')
-      .in('event_id', chunk)
-      .eq('status', 'going');
-    if (rsvpRes.error) throw rsvpRes.error;
-    for (const rsvp of (rsvpRes.data || []) as RsvpRow[]) {
-      goingCounts.set(rsvp.event_id, (goingCounts.get(rsvp.event_id) || 0) + 1);
-      if (rsvp.user_id === owner) {
-        myGoing.add(rsvp.event_id);
+    // Stable ordering and pagination prevent capped PostgREST responses from
+    // silently understating attendance. Counts reflect reads, not a snapshot.
+    let offset = 0;
+    const seenRsvps = new Set<string>();
+    let complete = false;
+    for (let page = 0; page < MAX_PAGES; page++) {
+      const rsvpRes = await supabase
+        .from('community_rsvps')
+        .select('event_id, user_id, status')
+        .in('event_id', chunk)
+        .eq('status', 'going')
+        .order('event_id', { ascending: true })
+        .order('user_id', { ascending: true })
+        .range(offset, offset + PAGE_LIMIT - 1);
+      if (rsvpRes.error) throw rsvpRes.error;
+      const rows = (rsvpRes.data || []) as RsvpRow[];
+      if (!rows.length) { complete = true; break; }
+      for (const rsvp of rows) {
+        const key = rsvp.event_id + ':' + rsvp.user_id;
+        if (seenRsvps.has(key) || !chunk.includes(rsvp.event_id) || !rsvp.user_id) {
+          throw Error('Attendance changed during loading. Refresh to retry.');
+        }
+        seenRsvps.add(key);
+        goingCounts.set(rsvp.event_id, (goingCounts.get(rsvp.event_id) || 0) + 1);
+        if (rsvp.user_id === owner) myGoing.add(rsvp.event_id);
       }
+      offset += rows.length;
     }
+    if (!complete) throw Error('Attendance list is too large to verify. Try again later.');
   }
 
   return events.map((ev) => {

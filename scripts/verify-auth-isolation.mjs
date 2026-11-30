@@ -34,6 +34,47 @@ try{
  const edit=await b.from('expenses').update({description:'foreign'}).eq('id',id).select('id');assert.ok(edit.error||edit.data?.length===0,'Foreign write blocked');
  const publicRead=await anon.from('expenses').select('id').eq('id',id);assert.ok(publicRead.error||publicRead.data?.length===0,'Anonymous read blocked');
  if(local&&env.NOMADOS_TEST_EXTENDED==='YES'){
+  // Actual PostgREST calls with two confirmed disposable accounts. Never run on production.
+  const otherId=br.data.user.id;
+  const cp=await a.from('community_profiles').upsert({user_id:owner,display_name:'CI fixture A',home_city:'Tunis',country_code:'TN'}).select('is_discoverable').single();
+  assert.ok(!cp.error&&cp.data?.is_discoverable===false,'Private profile default');
+  const hiddenCommunity=await b.from('community_profiles').select('user_id').eq('user_id',owner);
+  assert.ok(!hiddenCommunity.error&&hiddenCommunity.data.length===0,'Private profile hidden');
+  const opt=await a.from('community_profiles').upsert({user_id:owner,display_name:'CI fixture A',is_discoverable:true}).select('user_id').single();
+  assert.ok(!opt.error&&opt.data?.user_id===owner,'Profile upsert opt-in');
+  const visible=await b.from('community_profiles').select('user_id').eq('user_id',owner);
+  assert.ok(!visible.error&&visible.data.length===1,'Opted-in profile visible');
+  const eventDate=new Date(Date.now()+86400000*7).toISOString().slice(0,10);
+  const event=await a.from('community_events').insert({host_id:owner,host_name:'CI fixture A',title:'Disposable CI meetup',city:'Tunis',country_code:'TN',venue:'Test location only',event_date:eventDate,event_time:'12:00',category:'Coworking',max_attendees:2}).select('id').single();
+  assert.ok(!event.error&&event.data?.id,'Host event creation');
+  const eventId=event.data.id;
+  const publicEvents=await anon.from('community_events').select('id').eq('id',eventId);
+  assert.ok(publicEvents.error||publicEvents.data?.length===0,'Guest access denied');
+  const hostJoin=await a.from('community_rsvps').upsert({event_id:eventId,user_id:owner,status:'going'},{onConflict:'event_id,user_id'});
+  assert.ok(!hostJoin.error,'Host RSVP');
+  const guestJoin=await b.from('community_rsvps').upsert({event_id:eventId,user_id:otherId,status:'going'},{onConflict:'event_id,user_id'});
+  assert.ok(!guestJoin.error,'Member RSVP');
+  const repeat=await b.from('community_rsvps').upsert({event_id:eventId,user_id:otherId,status:'going'},{onConflict:'event_id,user_id'});
+  assert.ok(!repeat.error,'Repeat RSVP idempotent');
+  const attendance=await a.from('community_rsvps').select('user_id').eq('event_id',eventId);
+  assert.ok(!attendance.error&&attendance.data.length===2,'Two RSVPs');
+  const foreignCancel=await b.from('community_events').update({status:'cancelled'}).eq('id',eventId).select('id');
+  assert.ok(!foreignCancel.error&&foreignCancel.data.length===0,'Host-only cancellation');
+  const report=await b.from('community_reports').insert({reporter_id:otherId,target_type:'event',target_id:eventId,reason:'other',details:'CI fixture report'}).select('id').single();
+  assert.ok(!report.error&&report.data?.id,'Report submission');
+  const hiddenReport=await a.from('community_reports').select('id').eq('id',report.data.id);
+  assert.ok(!hiddenReport.error&&hiddenReport.data.length===0,'Report isolation');
+  const leave=await b.from('community_rsvps').delete().eq('event_id',eventId).eq('user_id',otherId).select('user_id');
+  assert.ok(!leave.error&&leave.data.length===1,'Leave meetup');
+  const cancel=await a.from('community_events').update({status:'cancelled'}).eq('id',eventId).select('id').single();
+  assert.ok(!cancel.error&&cancel.data?.id===eventId,'Host cancellation');
+  const rejoin=await b.from('community_rsvps').upsert({event_id:eventId,user_id:otherId,status:'going'},{onConflict:'event_id,user_id'});
+  assert.ok(rejoin.error,'Cancelled meetup rejects RSVP');
+  const optOut=await a.from('community_profiles').update({is_discoverable:false}).eq('user_id',owner).select('user_id').single();
+  assert.ok(!optOut.error,'Opt-out');
+  const hiddenAgain=await b.from('community_profiles').select('user_id').eq('user_id',owner);
+  assert.ok(!hiddenAgain.error&&hiddenAgain.data.length===0,'Opt-out removes directory visibility');
+  console.log('Real local Community API: profile privacy, meetup, RSVP, reporting and cancellation passed');
   const second=make();try{
    const session=await second.auth.signInWithPassword({email:env.NOMADOS_TEST_EMAIL_A,password:env.NOMADOS_TEST_PASSWORD_A});assert.ok(!session.error,'Second session login');
    const base=await a.from('expenses').select('id,updated_at').eq('id',id).single();assert.ok(!base.error&&base.data,'Read original revision');
