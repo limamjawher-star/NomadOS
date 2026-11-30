@@ -37,7 +37,7 @@
 }
 .nomados-workspace .nd-glass-sidebar {transition:width 220ms var(--nd-glass-ease),padding 220ms var(--nd-glass-ease)}
 .nomados-workspace .nd-glass-brand{position:relative}
-.nomados-workspace .nd-glass-brand-logo{max-width:100%;padding-right:34px}
+.nomados-workspace .nd-glass-brand-logo{max-width:100%}
 .nomados-workspace .nd-glass-collapse{position:absolute;top:40px;right:0;display:grid;place-items:center;width:44px;height:44px;border-radius:12px;color:#57534e}
 .nomados-workspace .nd-glass-collapse:hover{background:#f5f5f4;color:#292524}
 @media(min-width:1024px) {
