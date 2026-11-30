@@ -198,12 +198,22 @@ create trigger enforce_community_event_integrity
  for each row execute function nomados_private.enforce_community_event_integrity();
 
 -- Atomic server-side RSVP capacity & active-event enforcement.
+-- A narrow private definer trigger is necessary: SELECT FOR UPDATE otherwise
+-- applies host-only UPDATE RLS to the event row and blocks ordinary attendees.
+-- The trigger checks caller identity and MFA before acquiring the lock; clients
+-- cannot execute it directly, and the RSVP table's own RLS remains in force.
 create or replace function nomados_private.enforce_community_rsvp_rules()
-returns trigger language plpgsql security invoker set search_path='' as $$
+returns trigger language plpgsql security definer set search_path='' as $$
 declare
  ev public.community_events%rowtype;
  current_going integer;
 begin
+ if (select auth.uid()) is distinct from new.user_id or not (select nomados_private.mfa_session_allowed()) then
+  raise exception 'RSVP identity or session not allowed' using errcode='42501';
+ end if;
+ if tg_op = 'UPDATE' and (new.event_id is distinct from old.event_id or new.user_id is distinct from old.user_id or new.created_at is distinct from old.created_at) then
+  raise exception 'Immutable RSVP identity' using errcode='23514';
+ end if;
  select * into ev from public.community_events where id = new.event_id for update;
  if not found then
   raise exception 'Event not found' using errcode='23503';
