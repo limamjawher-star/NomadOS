@@ -1,5 +1,6 @@
 import React from 'react';
 import {ArrowUpRight,Plane,Wallet,ShieldCheck,CalendarDays,MapPin,Plus,ArrowRight,UserRound,Users,Compass,Bell,ClipboardList} from 'lucide-react';
+import {DestinationPhoto,destinationPhotos} from '../explore/destinationPhotos';
 import {workspaceAdvice} from '../intelligence/assistant/localAssistant';
 import type {NomadState} from '../../types';
 import {workspaceMetrics,usd} from '../../utils/workspaceMetrics';
@@ -12,6 +13,7 @@ export function HomeDashboard({state,onNavigateTab,onOpenOnboarding,onOpenCompli
  const today=localToday(),m=workspaceMetrics(state,today);
  const stays=state.schengenStays.filter(s=>SCHENGEN_COUNTRIES.some(c=>c.code===s.countryCode));
  const used=countRollingDays(stays,today),next=m.active[0]||m.upcoming[0];
+ const heroPhoto=next?destinationPhotos.find(p=>p.code===next.countryCode&&p.city.toLowerCase()===next.city.toLowerCase()):undefined;
  const name=state.user.name.trim().split(' ')[0];
  const currentDate=new Intl.DateTimeFormat('en',{weekday:'long',month:'long',day:'numeric'}).format(new Date());
  const cities=[...new Set([state.currentCity,...m.upcoming.map(t=>t.city)].filter(Boolean))].slice(0,5);
@@ -20,7 +22,7 @@ export function HomeDashboard({state,onNavigateTab,onOpenOnboarding,onOpenCompli
  return <div id="home-dashboard-view" className="nd-consumer-home">
   <header className="nd-consumer-intro"><div><p className="nd-eyebrow">{currentDate}</p><h1 className="nd-page-title">{name&&name!=='Nomad'?'Welcome, '+name+'.':'Make anywhere home.'}</h1><p className="text-sm text-stone-600 mt-2">{state.currentCity?<><MapPin size={15} className="inline mr-1"/>{state.currentCity}</>:'Your journey, your people, your life abroad.'}</p></div><button className="nd-primary" onClick={onOpenNewTrip}><Plus size={18}/> Plan a trip</button></header>
   <div className="nd-home-hero-grid">
-   <section className="nd-journey-hero">
+   <section className={"nd-journey-hero"+(heroPhoto?" nd-journey-photo":"")}>{heroPhoto&&<DestinationPhoto key={heroPhoto.code} image={heroPhoto.image} label={heroPhoto.city}/> }
     <div className="nd-hero-art" aria-hidden="true"><svg viewBox="0 0 240 180" fill="none"><circle cx="175" cy="60" r="50" fill="#ffedd5"/><circle cx="175" cy="60" r="39" stroke="#fdba74" strokeWidth="1.5"/><path d="M0 157Q55 80 112 135T240 105V180H0Z" fill="#fed7aa"/><path d="M0 180Q75 123 128 151T240 133V180Z" fill="#fb923c" opacity=".65"/><path d="M12 135C43 55 130 105 161 44" stroke="#c2410c" strokeWidth="2" strokeDasharray="5 6" strokeLinecap="round"/><path d="m155 45 25-15-10 26-5-10-10-1Z" fill="#c2410c"/></svg></div>
     <div className="nd-hero-copy"><p className="nd-eyebrow text-orange-800">{next?(until!==null&&until<=0?'YOUR CURRENT JOURNEY':'YOUR NEXT DESTINATION'):'YOUR NEXT CHAPTER'}</p><h2>{next?next.city+', '+next.country:'Where to next?'}</h2><p>{next?next.arrivalDate+' – '+next.departureDate:'Choose a place and start shaping your adventure.'}</p>{next&&until!==null&&until>0&&<p className="font-medium text-orange-800">In {until} {until===1?'day':'days'}</p>}<button className="nd-primary" onClick={next?()=>onNavigateTab('travel'):onOpenNewTrip}>{next?'Open my journey':'Plan my first trip'} <ArrowRight size={16}/></button></div>
    </section>

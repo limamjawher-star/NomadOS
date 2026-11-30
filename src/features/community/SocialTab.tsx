@@ -69,6 +69,7 @@ export function SocialTab({ state, ownerId, onSignIn }: Props) {
 
   // Filters
   const [eventQuery, setEventQuery] = useState('');
+  const [selectedCity,setSelectedCity]=useState('');
   const [eventCategory, setEventCategory] = useState<EventCategory | 'ALL'>('ALL');
   const [eventScope, setEventScope] = useState<'upcoming' | 'mine' | 'trip-cities' | 'past'>('upcoming');
   const [memberQuery, setMemberQuery] = useState('');
@@ -159,14 +160,14 @@ export function SocialTab({ state, ownerId, onSignIn }: Props) {
 
   const filteredEvents = useMemo(
     () =>
-      filterEvents(events, {
+      filterEvents(selectedCity?events.filter(e=>e.city.trim().toLowerCase()===selectedCity.trim().toLowerCase()):events, {
         query: eventQuery,
         category: eventCategory,
         scope: eventScope,
         today,
         tripCities,
       }),
-    [events, eventQuery, eventCategory, eventScope, today, tripCities]
+    [events, selectedCity, eventQuery, eventCategory, eventScope, today, tripCities]
   );
 
   const filteredMembers = useMemo(
@@ -320,14 +321,15 @@ export function SocialTab({ state, ownerId, onSignIn }: Props) {
   if (!ownerId) {
     return (
       <div id="social-view" className="max-w-4xl mx-auto space-y-5">
-        <header>
-          <p className="nd-eyebrow">Community</p>
+        <header className="nd-community-guest-hero"><div className="nd-community-symbol" aria-hidden="true"><Users size={32}/></div>
+          <p className="nd-eyebrow">LIFE IS BETTER TOGETHER</p>
           <h1 className="nd-page-title mt-2">Community</h1>
           <p className="text-sm text-stone-600 mt-2">
             Find your people wherever life takes you.
           </p>
+          <div className="nd-community-benefits"><span><CalendarDays size={18}/> Real meetups</span><span><MapPin size={18}/> Trip cities</span><span><ShieldCheck size={18}/> Your privacy</span></div>
         </header>
-        <section className="nd-card nd-empty">
+        <section className="nd-card nd-empty nd-community-welcome">
           <Users size={32} />
           <h3>Sign in to join NomadOS Community</h3>
           <p>
@@ -550,8 +552,8 @@ export function SocialTab({ state, ownerId, onSignIn }: Props) {
             </form>
           )}
 
-          {tripCities.length>0&&<section className="nd-trip-city-strip"><div className="nd-section-head"><h2>Along your journey</h2><button className="nd-link" type="button" onClick={()=>{setEventQuery('');setEventScope('trip-cities');}}>All my trip cities</button></div><div className="nd-city-chips">{tripCities.map(city=><button type="button" key={city} aria-pressed={eventScope==='upcoming'&&eventQuery===city} onClick={()=>{setEventScope('upcoming');setEventQuery(city);}}><MapPin size={13}/>{city}</button>)}</div></section>}
-          <section className="nd-card space-y-3">
+          {tripCities.length>0&&<section className="nd-trip-city-strip"><div className="nd-section-head"><h2>Along your journey</h2><button className="nd-link" type="button" onClick={()=>{setEventQuery('');setSelectedCity('');setEventScope('trip-cities');}}>All my trip cities</button></div><div className="nd-city-chips">{tripCities.map(city=><button type="button" key={city} aria-pressed={eventScope==='upcoming'&&selectedCity===city} onClick={()=>{setEventScope('upcoming');setEventQuery('');setSelectedCity(v=>v===city?'':city);}}><MapPin size={13}/>{city}</button>)}</div></section>}
+          <section className="nd-card space-y-3"><div className="nd-section-head"><h2>{selectedCity?'Meetups in '+selectedCity:'Discover meetups'}</h2>{(selectedCity||eventQuery||eventCategory!=='ALL'||eventScope!=='upcoming')&&<button type="button" className="nd-link" onClick={()=>{setSelectedCity('');setEventQuery('');setEventCategory('ALL');setEventScope('upcoming');}}>Clear filters</button>}</div>
             <div className="grid sm:grid-cols-[1fr_auto_auto] gap-2">
               <label className="relative block">
                 <span className="sr-only">Search events</span>
@@ -581,7 +583,7 @@ export function SocialTab({ state, ownerId, onSignIn }: Props) {
                 aria-label="Event scope filter"
                 className="rounded-xl border border-stone-200 bg-white px-3 py-2.5 text-sm"
                 value={eventScope}
-                onChange={(e) => setEventScope(e.target.value as typeof eventScope)}
+                onChange={(e) => {setSelectedCity('');setEventScope(e.target.value as typeof eventScope);}}
               >
                 <option value="upcoming">Upcoming</option>
                 {tripCities.length > 0 && <option value="trip-cities">My trip cities ({tripCities.length})</option>}
@@ -615,7 +617,7 @@ export function SocialTab({ state, ownerId, onSignIn }: Props) {
                 const isPast = ev.event_date < today;
                 return (
                   <article key={ev.id} className="nd-card nd-meetup-card flex flex-col justify-between gap-4">
-                    <div className="nd-meetup-art" aria-hidden="true"><CalendarDays size={30} strokeWidth={1.5}/><span>{ev.city}</span></div>
+                    <div className="nd-meetup-art"><span className="nd-event-date" aria-hidden="true"><small>{new Intl.DateTimeFormat('en',{month:'short',timeZone:'UTC'}).format(new Date(ev.event_date+'T12:00:00Z'))}</small><strong>{ev.event_date.slice(-2)}</strong></span><div><span>{ev.category}</span><small className="block text-xs font-normal">{ev.city}, {countryNameFor(ev.country_code)}</small></div></div>
                     <div className="space-y-2">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="text-xs font-semibold uppercase tracking-wide text-orange-700">
@@ -661,10 +663,10 @@ export function SocialTab({ state, ownerId, onSignIn }: Props) {
                             {rsvpBusyId === ev.id
                               ? 'Saving…'
                               : ev.isGoing
-                                ? 'Going (Leave)'
+                                ? 'Going · Leave'
                                 : isFull
                                   ? 'Full'
-                                  : 'RSVP Going'}
+                                  : 'Join meetup'}
                           </button>
                         )}
                         {ev.isHost && ev.status === 'active' && (

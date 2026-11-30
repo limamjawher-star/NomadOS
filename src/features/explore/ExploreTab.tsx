@@ -1,7 +1,8 @@
 import React, { useMemo, useState } from 'react';
-import { Compass, ExternalLink, Plane, ShieldCheck, ArrowUpRight, MapPin } from 'lucide-react';
+import { Compass, ExternalLink, Plane, ShieldCheck, ArrowUpRight, MapPin, Search, X } from 'lucide-react';
 import type { NomadCity, NomadState, TripDestination } from '../../types';
 import { localToday, RULE_SOURCES } from '../../utils/compliance';
+import {DestinationPhoto,destinationPhotos} from './destinationPhotos';
 import { buildCountrySummary, filterCountries, validateQuickTrip } from './exploreModel';
 
 interface Props {
@@ -21,6 +22,7 @@ export function ExploreTab({ state, onAddCityToTrip, onAddTrip }: Props) {
   const [arrivalDate, setArrivalDate] = useState(today);
   const [departureDate, setDepartureDate] = useState(today);
   const [showAll, setShowAll] = useState(false);
+  const [showDirectory,setShowDirectory]=useState(false);
   const detailsRef=React.useRef<HTMLDivElement>(null);
   React.useEffect(()=>{if(country)detailsRef.current?.scrollIntoView({block:'nearest',behavior:'instant'});},[country]);
   const [busy, setBusy] = useState(false);
@@ -98,10 +100,10 @@ export function ExploreTab({ state, onAddCityToTrip, onAddTrip }: Props) {
         </p></div><Compass size={48} strokeWidth={1.1} className="text-orange-700 shrink-0" aria-hidden="true"/>
       </header>
 
+      <section className="nd-discovery-search"><label><Search size={21} aria-hidden="true"/><input aria-label="Search destinations" type="search" placeholder="Where would you like to go?" value={query} onChange={e=>{setQuery(e.target.value);setShowAll(false);setShowDirectory(true);}}/></label>{query&&<button type="button" aria-label="Clear destination search" onClick={()=>{setQuery('');setShowDirectory(false);}}><X size={18}/></button>}</section>
+      {!query&&filter==='all'&&<section className="space-y-3"><div className="nd-section-head"><h2>Places to explore</h2><span className="text-xs text-stone-500">Selected destinations</span></div><div className="nd-photo-rail">{destinationPhotos.map(p=><button key={p.code} type="button" className="nd-photo-card" onClick={()=>{setCountry(p.code);setCity(p.city);setError('');setNotice('');}}><DestinationPhoto image={p.image} label={p.city}/><strong>{p.city}</strong><span>{p.country} <ArrowUpRight size={14}/></span></button>)}</div></section>}
       <section className="nd-card space-y-4">
-        <h2 className="font-semibold flex gap-2 items-center">
-          <Compass size={19} /> Destination research
-        </h2>
+        <div className="nd-section-head"><h2>Country guides</h2><button type="button" className="nd-link" aria-expanded={showDirectory} onClick={()=>setShowDirectory(v=>!v)}>{showDirectory?'Hide directory':'Browse all countries'}</button></div>
 
         <div className="flex flex-wrap gap-2" role="group" aria-label="Country scope filter">
           {(
@@ -115,7 +117,7 @@ export function ExploreTab({ state, onAddCityToTrip, onAddTrip }: Props) {
             <button
               key={id}
               type="button"
-              onClick={() => {setFilter(id);setShowAll(false);}}
+              onClick={() => {setFilter(id);setShowAll(false);setShowDirectory(true);}}
               className={filter === id ? 'nd-primary' : 'nd-secondary'}
             >
               {label}
@@ -123,49 +125,15 @@ export function ExploreTab({ state, onAddCityToTrip, onAddTrip }: Props) {
           ))}
         </div>
 
-        <div className="grid sm:grid-cols-2 gap-3">
-          <label className="text-xs">
-            Search country
-            <input
-              type="search"
-              value={query}
-              onChange={(e) => {setQuery(e.target.value);setShowAll(false);}}
-              className="block w-full rounded-xl border border-stone-200 p-3 mt-1 text-sm"
-              placeholder="Search country or ISO code"
-            />
-          </label>
-          <label className="text-xs">
-            Destination ({matches.length})
-            <select
-              className="block w-full rounded-xl border border-stone-200 p-3 mt-1 text-sm"
-              value={country}
-              onChange={(e) => {
-                setCountry(e.target.value);
-                setError('');
-                setNotice('');
-              }}
-            >
-              <option value="">Choose country</option>
-              {matches.map((c) => (
-                <option key={c.code} value={c.code}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
-
-        <div className="nd-destination-grid" aria-label="Destination cards">
-          {(showAll?matches:matches.slice(0,12)).map(c=><button key={c.code} type="button" aria-pressed={country===c.code} className="nd-destination-card" onClick={()=>{setCountry(c.code);setError('');setNotice('');}}><span className="nd-destination-art" aria-hidden="true"><MapPin size={25} strokeWidth={1.5}/><span>{c.code}</span></span><span className="nd-destination-name">{c.name}</span><span className="text-xs text-stone-600">Country guide <ArrowUpRight size={13} className="inline"/></span></button>)}
+        {showDirectory&&<div className="space-y-3"><div className="nd-destination-grid" aria-label="Destination cards">
+          {(showAll?matches:matches.slice(0,12)).map(c=><button key={c.code} type="button" aria-pressed={country===c.code} className="nd-destination-card" onClick={()=>{setCountry(c.code);setCity('');setError('');setNotice('');}}><span className="nd-destination-art" aria-hidden="true"><MapPin size={25} strokeWidth={1.5}/><span>{c.code}</span></span><span className="nd-destination-name">{c.name}</span><span className="text-xs text-stone-600">Country guide <ArrowUpRight size={13} className="inline"/></span></button>)}
         </div>
         {!matches.length&&<p className="text-sm text-stone-600">No countries match. Try another search.</p>}
-        {matches.length>12&&<button type="button" className="nd-secondary" onClick={()=>setShowAll(v=>!v)}>{showAll?'Show fewer countries':'Show all '+matches.length+' countries'}</button>}
+        {matches.length>12&&<button type="button" className="nd-secondary" onClick={()=>setShowAll(v=>!v)}>{showAll?'Show fewer countries':'Show all '+matches.length+' countries'}</button>}</div>}
         {summary && (
           <div ref={detailsRef} className="space-y-4 pt-2 border-t border-stone-100" style={{scrollMarginTop:100}}>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-base font-semibold text-stone-900">
-                {summary.name} ({summary.code})
-              </p>
+              <h3 className="text-lg font-semibold text-stone-900">{summary.name}</h3>
               <span className="text-xs font-medium text-stone-700 inline-flex items-center gap-1">
                 <ShieldCheck size={14} className="text-orange-700" />
                 {summary.isSchengen
@@ -273,8 +241,7 @@ export function ExploreTab({ state, onAddCityToTrip, onAddTrip }: Props) {
         </p>
       </section>
 
-      <section className="nd-card space-y-3">
-        <h2 className="font-semibold">Official European resources</h2>
+      <details className="nd-card space-y-3"><summary className="font-semibold cursor-pointer">Official European resources</summary>
         {[
           { label: 'EU immigration portal', url: RULE_SOURCES.residency },
           { label: 'Schengen short-stay calculator', url: RULE_SOURCES.calculator },
@@ -285,7 +252,8 @@ export function ExploreTab({ state, onAddCityToTrip, onAddTrip }: Props) {
           </a>
         ))}
         <p className="text-xs text-stone-500">Links are references, not personalized eligibility decisions.</p>
-      </section>
+      </details>
+      <p className="text-xs text-stone-500">Destination photos: {destinationPhotos.map(p=><a key={p.code} href={p.source} target="_blank" rel="noreferrer" className="underline mr-2">{p.city} (Unsplash)</a>)}</p>
     </div>
   );
 }
