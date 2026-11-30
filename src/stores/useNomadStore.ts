@@ -82,19 +82,22 @@ export const useNomadStore = create<NomadStore>()(
       })),
 
       addEvent: (title, date, city) => set((state) => {
+        const cleanTitle = title.trim();
+        const cleanCity = city.trim();
+        if (!cleanTitle || !cleanCity || !date) return state;
         const newEvent: NomadEvent = {
-          id: `ev-${Date.now()}`,
-          title,
-          city,
-          country: 'Portugal', // Need a utility to resolve country from city eventually
+          id: crypto.randomUUID(),
+          title: cleanTitle,
+          city: cleanCity,
+          country: '',
           date,
-          time: '19:00',
-          location: 'Nomad Cafe',
+          time: '18:30',
+          location: cleanCity,
           attendeesCount: 1,
           isAttending: true,
           hostName: state.user.name || 'You',
           hostAvatar: state.user.avatarUrl,
-          category: 'Drinks'
+          category: 'Coworking'
         };
         return { events: [newEvent, ...state.events] };
       }),
@@ -108,18 +111,22 @@ export const useNomadStore = create<NomadStore>()(
       })),
 
       addCityToTrip: (city) => set((state) => {
+        const start = new Date();
+        const end = new Date(start);
+        end.setDate(end.getDate() + 7);
+        const fmt = (d: Date) => [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-');
         const newTrip: TripDestination = {
-          id: `trip-${Date.now()}`,
+          id: crypto.randomUUID(),
           city: city.name,
           country: city.country,
           countryCode: city.countryCode,
-          arrivalDate: '2026-06-01',
-          departureDate: '2026-07-01',
+          arrivalDate: fmt(start),
+          departureDate: fmt(end),
           accommodationStatus: 'Searching',
-          housingCostUSD: city.costPerMonthUSD * 0.4,
-          visaType: 'Tourist / Visa-free',
-          timezone: 'GMT+1',
-          coverUrl: city.imageUrl
+          housingCostUSD: 0,
+          visaType: 'Verify entry rules',
+          timezone: 'UTC',
+          coverUrl: city.imageUrl || undefined
         };
         return { trips: [...state.trips, newTrip] };
       }),

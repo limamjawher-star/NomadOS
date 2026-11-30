@@ -72,16 +72,19 @@ async function pull(name: SyncTable, local: Local, userId: string) {
     const {data,error}=await query;
     if(error || !data) return true;
     if(!await active(userId))return true;
+    if(data.length===0)return false; // Server row caps may be below the requested page size.
+    let lastId=cursor;
+    for(const remote of data as Snapshot[]){
+      if(typeof remote.id!=='string'||(lastId!==undefined&&remote.id<=lastId))return true;
+      lastId=remote.id;
+    }
     await db.transaction('rw',local,async()=>{
       for(const remote of data as Snapshot[]){
         const current=await local.get(remote.id) as unknown as Snapshot|undefined;
         if(canPull(current,remote,userId))await (local as any).put({...payload(name,remote),sync_status:'synced'});
       }
     });
-    if(data.length===0)return false; // Server row caps may be below the requested page size.
-    const next=data[data.length-1]?.id;
-    if(typeof next!=='string'||(cursor!==undefined&&next<=cursor))return true;
-    cursor=next;
+    cursor=lastId;
   }
 }
 async function pendingCount(userId:string) {
@@ -142,7 +145,11 @@ export class SyncService {
         this.publish(userId,{phase:'syncing',pending});
         let failed=false;
         for(const {name,local} of tables) {
-          if(!await active(userId))return;
+          if(!await active(userId)){
+            const remaining=await pendingCount(userId);
+            this.publish(userId,{phase:navigator.onLine?'attention':'offline',pending:remaining});
+            return;
+          }
           if(await push(name,local as unknown as Local,userId))failed=true;
           if(await pull(name,local as unknown as Local,userId))failed=true;
         }

@@ -54,6 +54,7 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
   const [editAvatarUrl, setEditAvatarUrl] = useState(state.user.avatarUrl);
   const [isAddCountryOpen, setIsAddCountryOpen] = useState(false);
   const [shareSuccess, setShareSuccess] = useState(false);
+  const [shareError, setShareError] = useState('');
   const [exportNotice, setExportNotice] = useState(false);
 
   // Sync state when modal opens
@@ -77,8 +78,9 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
   };
 
   const handleShare = async () => {
+    setShareError('');
     try{await navigator.clipboard.writeText(window.location.origin+'/');setShareSuccess(true);setTimeout(()=>setShareSuccess(false),1500);}
-    catch{window.alert('Could not copy the app link. Copy the public address manually.');}
+    catch{setShareError('Could not copy the app link. Copy the public address manually.');}
   };
 
   return (
@@ -124,9 +126,14 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
       </div>
 
       {shareSuccess && (
-        <div className="p-3 bg-emerald-50 text-emerald-700 border border-emerald-200/80 rounded-xl text-xs font-semibold text-center flex items-center justify-center gap-1.5">
+        <div role="status" className="p-3 bg-emerald-50 text-emerald-700 border border-emerald-200/80 rounded-xl text-xs font-semibold text-center flex items-center justify-center gap-1.5">
           <CheckCircle2 className="w-4 h-4 text-emerald-600" strokeWidth={1.75} />
           <span>Link copied to clipboard!</span>
+        </div>
+      )}
+      {shareError && (
+        <div role="alert" className="p-3 bg-red-50 text-red-700 border border-red-200/80 rounded-xl text-xs font-semibold text-center">
+          {shareError}
         </div>
       )}
 

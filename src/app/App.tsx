@@ -4,13 +4,7 @@ import { Navigation } from '../components/navigation/Navigation';
 import {useReminders} from '../features/notifications/useReminders';
 import {buildReminders} from '../features/notifications/reminderModel';
 import {localToday} from '../utils/compliance';
-import { HomeDashboard } from '../features/dashboard/HomeDashboard';
-import {useBilling} from '../features/billing/useBilling';
-import {useFinanceSettings} from '../features/finance/useFinanceSettings';
 import { TopHeader } from '../components/layout/TopHeader';
-import { OnboardingModal } from '../components/modals/OnboardingModal';
-import { PricingModal } from '../components/modals/PricingModal';
-import { AuthModal } from '../components/modals/AuthModal';
 import { SyncStatus } from '../components/feedback/SyncStatus';
 import { OfflineIndicator } from '../components/feedback/OfflineIndicator';
 
@@ -18,9 +12,6 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db, type LocalTrip, type LocalExpense, type LocalIncome, type LocalSchengenStay, type LocalTaxPresence, type LocalGoal } from '../lib/db';
 import { useAuth } from '../features/auth/AuthContext';
 import { safePreferences } from '../features/auth/profilePreferences';
-import { RecoveryScreen } from '../features/auth/RecoveryScreen';
-import {MfaChallenge} from '../features/auth/MfaChallenge';
-import { AccountSetup } from '../features/auth/AccountSetup';
 import { AppServices } from '../services/appServices';
 import { SyncService } from '../services/syncService';
 
@@ -40,14 +31,24 @@ const ProfileTab=lazy(()=>import('../features/profile/ProfileTab').then(m=>({def
 const RelocationWorkspace=lazy(()=>import('../features/life/RelocationWorkspace').then(m=>({default:m.RelocationWorkspace})));
 const NotificationCenter=lazy(()=>import('../features/notifications/NotificationCenter').then(m=>({default:m.NotificationCenter})));
 const BillingPanel=lazy(()=>import('../features/billing/BillingPanel').then(m=>({default:m.BillingPanel})));
+import {useBilling} from '../features/billing/useBilling';
+import {useFinanceSettings} from '../features/finance/useFinanceSettings';
+const HomeDashboard=lazy(()=>import('../features/dashboard/HomeDashboard').then(m=>({default:m.HomeDashboard})));
+const OnboardingModal=lazy(()=>import('../components/modals/OnboardingModal').then(m=>({default:m.OnboardingModal})));
+const PricingModal=lazy(()=>import('../components/modals/PricingModal').then(m=>({default:m.PricingModal})));
+const AuthModal=lazy(()=>import('../components/modals/AuthModal').then(m=>({default:m.AuthModal})));
+const RecoveryScreen=lazy(()=>import('../features/auth/RecoveryScreen').then(m=>({default:m.RecoveryScreen})));
+const MfaChallenge=lazy(()=>import('../features/auth/MfaChallenge').then(m=>({default:m.MfaChallenge})));
+const AccountSetup=lazy(()=>import('../features/auth/AccountSetup').then(m=>({default:m.AccountSetup})));
 const LandingPage=lazy(()=>import('./LandingPage').then(m=>({default:m.LandingPage})));
 export function App() {
   const { user, isLoading, recovery,mfaRequired,verificationError,retryVerification,signOut } = useAuth();
+  const [signOutError,setSignOutError]=useState('');
   if(window.location.pathname==='/legal')return <main className="nomados-workspace min-h-screen p-4 sm:p-8"><PageBoundary><Suspense fallback={<PageLoading/>}><LegalCenter standalone/></Suspense></PageBoundary></main>;
   if (isLoading) return <main role="status" className="min-h-screen grid place-items-center text-stone-600">Loading NomadOS…</main>;
-  if(verificationError)return <main className="min-h-screen grid place-items-center p-4"><section className="nd-card max-w-sm space-y-3"><h1 className="font-semibold">Verify your session</h1><p role="alert" className="text-sm">{verificationError}</p><button className="nd-primary" onClick={retryVerification}>Retry verification</button><button className="nd-secondary" onClick={()=>void signOut('local').catch(()=>window.alert('Sign-out could not be confirmed. Retry online.'))}>Sign out</button></section></main>;
-  if(mfaRequired)return <MfaChallenge/>;
-  if (recovery || window.location.pathname === '/reset-password') return <RecoveryScreen />;
+  if(verificationError)return <main className="min-h-screen grid place-items-center p-4"><section className="nd-card max-w-sm space-y-3"><h1 className="font-semibold">Verify your session</h1><p role="alert" className="text-sm">{verificationError}</p>{signOutError&&<p role="alert" className="text-xs text-red-700">{signOutError}</p>}<button className="nd-primary" onClick={retryVerification}>Retry verification</button><button className="nd-secondary" onClick={()=>{setSignOutError('');void signOut('local').catch(()=>setSignOutError('Sign-out could not be confirmed. Retry online.'));}}>Sign out</button></section></main>;
+  if(mfaRequired)return <PageBoundary><Suspense fallback={<PageLoading/>}><MfaChallenge/></Suspense></PageBoundary>;
+  if (recovery || window.location.pathname === '/reset-password') return <PageBoundary><Suspense fallback={<PageLoading/>}><RecoveryScreen /></Suspense></PageBoundary>;
   return <Workspace key={user?.id ?? 'guest'} />;
 }
 function Workspace() {
@@ -238,8 +239,8 @@ function Workspace() {
             {activeTab === 'vault' && <DocumentVault owner={authUser?.id} onSignIn={()=>setIsAuthOpen(true)}/>}
             {activeTab === 'finance' && <FinanceTab financeController={financeController} state={state as any} onAddExpense={handleAddExpense} onDeleteExpense={handleDeleteExpense} onAddIncome={handleAddIncome} onDeleteIncome={handleDeleteIncome} onUpdateGoal={handleUpdateGoal} onAddGoal={handleAddGoal} onUpdateTaxBuffer={handleUpdateTaxBuffer} onUpdateMonthlyBudget={handleUpdateMonthlyBudget} onOpenPricing={() => setIsPricingOpen(true)} />}
             {activeTab === 'ai' && <AIConciergeTab onSignIn={()=>setIsAuthOpen(true)} state={state as any} onNavigateTab={setActiveTab} onOpenPricing={() => setIsPricingOpen(true)} isPro={billing.status?.pro===true} />}
-            {activeTab === 'explore' && <ExploreTab state={state as any} onAddCityToTrip={handleAddCityToTrip} onOpenPricing={() => setIsPricingOpen(true)} isPro={state.user?.isPro || false} />}
-            {activeTab === 'social' && <SocialTab state={state as any} onToggleEventRSVP={storeState.toggleEventRSVP} onAddEvent={storeState.addEvent} onSetCity={storeState.setCity} onNavigateTab={setActiveTab} />}
+            {activeTab === 'explore' && <ExploreTab state={state as any} onAddCityToTrip={handleAddCityToTrip} onAddTrip={handleAddTrip} onOpenPricing={() => setIsPricingOpen(true)} isPro={state.user?.isPro || false} />}
+            {activeTab === 'social' && <SocialTab state={state as any} ownerId={authUser?.id} onSignIn={() => setIsAuthOpen(true)} onToggleEventRSVP={storeState.toggleEventRSVP} onAddEvent={storeState.addEvent} onSetCity={storeState.setCity} onNavigateTab={setActiveTab} />}
             {activeTab === 'me' && <AccountNavigation signedIn={!!authUser} render={section=>{
               if(section==='profile')return <div className="space-y-4"><ProfileTab state={state as any} onUpdateUser={handleUpdateUser} onOpenPricing={() => setIsPricingOpen(true)} onOpenAuth={() => authUser ? setIsOnboardingOpen(true) : setIsAuthOpen(true)} onSignOut={handleSignOut} onAddCountryVisited={code=>{if(authUser) void savePreferences({countriesVisited:[...state.user.countriesVisited,code]}).catch(()=>showToast('Could not save country. Try again.')); else storeState.addCountryVisited(code);}} onViewLanding={() => setViewMode('landing')} /><InstallPanel/></div>;
               if(section==='security'&&authUser)return <AccountSecurity/>;
@@ -256,10 +257,12 @@ function Workspace() {
         </div>
       )}
       
-      {authUser && isOnboardingOpen && <AccountSetup onClose={()=>setIsOnboardingOpen(false)} />}
-      {!authUser && <OnboardingModal isOpen={isOnboardingOpen} onClose={() => setIsOnboardingOpen(false)} onComplete={() => { setIsOnboardingOpen(false); storeState.setHasCompletedOnboarding(true); }} state={state as any} onUpdateUser={updated=>{void handleUpdateUser(updated);}} onSetCity={storeState.setCity} onAddEvent={storeState.addEvent} />}
-      <PricingModal isOpen={isPricingOpen} onClose={() => setIsPricingOpen(false)} user={state.user} onUpgradePro={handleUpgradePro} />
-      <AuthModal isOpen={isAuthOpen} onClose={() => setIsAuthOpen(false)} currentUser={state.user} onSignIn={handleSignIn} />
+      <Suspense fallback={null}>
+        {authUser && isOnboardingOpen && <AccountSetup onClose={()=>setIsOnboardingOpen(false)} />}
+        {!authUser && isOnboardingOpen && <OnboardingModal isOpen={isOnboardingOpen} onClose={() => setIsOnboardingOpen(false)} onComplete={() => { setIsOnboardingOpen(false); storeState.setHasCompletedOnboarding(true); }} state={state as any} onUpdateUser={updated=>{void handleUpdateUser(updated);}} onSetCity={storeState.setCity} onAddEvent={storeState.addEvent} />}
+        {isPricingOpen && <PricingModal isOpen={isPricingOpen} onClose={() => setIsPricingOpen(false)} user={state.user} onUpgradePro={handleUpgradePro} />}
+        {isAuthOpen && <AuthModal isOpen={isAuthOpen} onClose={() => setIsAuthOpen(false)} currentUser={state.user} onSignIn={handleSignIn} />}
+      </Suspense>
       <OfflineIndicator />
       
       {toastMessage && (

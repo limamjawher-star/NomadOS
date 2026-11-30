@@ -1,12 +1,284 @@
-import React,{useState} from 'react';
-import {Compass,ExternalLink,Search} from 'lucide-react';
-import type {NomadCity,NomadState} from '../../types';
-import {COUNTRY_OPTIONS,RULE_SOURCES} from '../../utils/compliance';
-import {sources} from '../life/relocationModel';
-interface Props{state?:NomadState;onAddCityToTrip:(city:NomadCity)=>void;onOpenPricing:()=>void;isPro:boolean}
-const countryLinks:Record<string,string[]>={DE:['deArrival','deHousing','deBank'],FR:['frVisa','frHealth'],PT:['ptIDs','ptHealth','ptRenew']};
-export function ExploreTab(_:Props){
- const [query,setQuery]=useState(''),[country,setCountry]=useState('');
- const matches=COUNTRY_OPTIONS.filter(c=>c.name.toLowerCase().includes(query.trim().toLowerCase())||c.code.toLowerCase()===query.trim().toLowerCase());
- return <div id="explore-view" className="max-w-5xl mx-auto space-y-5"><header><p className="nd-eyebrow">Research destinations</p><h1 className="nd-page-title mt-2">Explore</h1><p className="text-sm text-stone-600 mt-2">Start with official information instead of unverified city rankings.</p></header><section className="nd-card space-y-4"><h2 className="font-semibold flex gap-2 items-center"><Compass size={19}/>Destination research</h2><label className="text-xs">Search country<input type="search" value={query} onChange={e=>setQuery(e.target.value)} className="block w-full rounded-xl border p-3 mt-1" placeholder="Search country or code"/></label><label className="text-xs">Destination<select className="block w-full rounded-xl border p-3 mt-1" value={country} onChange={e=>setCountry(e.target.value)}><option value="">Choose country</option>{matches.map(c=><option key={c.code} value={c.code}>{c.name}</option>)}</select></label>{country&&<div className="space-y-2"><p className="text-sm font-semibold">{COUNTRY_OPTIONS.find(c=>c.code===country)?.name}</p>{(countryLinks[country]||[]).map(k=><a className="nd-link flex" key={k} href={sources[k].url} rel="noreferrer" target="_blank">{sources[k].label} <ExternalLink size={14}/></a>)}{!countryLinks[country]&&<p className="text-sm text-stone-600">No reviewed country-specific guide yet. Check the destination's official immigration authority and embassy.</p>}</div>}<p className="text-xs text-stone-500">No verified live prices, Wi-Fi speeds, safety rankings, GPS activity or workspace listings are available.</p></section><section className="nd-card space-y-3"><h2 className="font-semibold">Official European resources</h2>{[{label:'EU immigration portal',url:RULE_SOURCES.residency},{label:'Schengen short-stay calculator',url:RULE_SOURCES.calculator},{label:'Applying for a Schengen visa',url:RULE_SOURCES.visa}].map(x=><a className="nd-link flex" key={x.url} href={x.url} target="_blank" rel="noreferrer">{x.label} <ExternalLink size={14}/></a>)}<p className="text-xs text-stone-500">Links are references, not personalized eligibility decisions.</p></section></div>;
+import React, { useMemo, useState } from 'react';
+import { Compass, ExternalLink, Plane, ShieldCheck } from 'lucide-react';
+import type { NomadCity, NomadState, TripDestination } from '../../types';
+import { localToday, RULE_SOURCES } from '../../utils/compliance';
+import { buildCountrySummary, filterCountries, validateQuickTrip } from './exploreModel';
+
+interface Props {
+  state?: NomadState;
+  onAddCityToTrip: (city: NomadCity) => void;
+  onAddTrip?: (trip: TripDestination) => Promise<void> | void;
+  onOpenPricing: () => void;
+  isPro: boolean;
+}
+
+export function ExploreTab({ state, onAddCityToTrip, onAddTrip }: Props) {
+  const today = localToday();
+  const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState<'all' | 'schengen' | 'non-schengen' | 'mine'>('all');
+  const [country, setCountry] = useState('');
+  const [city, setCity] = useState('');
+  const [arrivalDate, setArrivalDate] = useState(today);
+  const [departureDate, setDepartureDate] = useState(today);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+
+  const matches = useMemo(
+    () => filterCountries(query, filter, state),
+    [query, filter, state]
+  );
+
+  const summary = useMemo(
+    () => (country ? buildCountrySummary(country, today, state) : null),
+    [country, today, state]
+  );
+
+  const handlePlanTrip = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!summary || busy) return;
+    setError('');
+    setNotice('');
+    const validationErr = validateQuickTrip(city, summary.code, arrivalDate, departureDate);
+    if (validationErr) {
+      setError(validationErr);
+      return;
+    }
+    setBusy(true);
+    try {
+      if (onAddTrip) {
+        await onAddTrip({
+          id: crypto.randomUUID(),
+          city: city.trim(),
+          country: summary.name,
+          countryCode: summary.code,
+          arrivalDate,
+          departureDate,
+          accommodationStatus: 'Searching',
+          housingCostUSD: 0,
+          visaType: summary.isSchengen ? 'Schengen short-stay (verify)' : 'Verify entry rules',
+          timezone: 'UTC',
+        });
+      } else {
+        onAddCityToTrip({
+          id: crypto.randomUUID(),
+          name: city.trim(),
+          country: summary.name,
+          countryCode: summary.code,
+          region: summary.isSchengen ? 'Schengen Area' : 'International',
+          nomadScore: 0,
+          costPerMonthUSD: 0,
+          internetSpeedMbps: 0,
+          weather: '',
+          weatherTempC: 0,
+          safetyScore: 0,
+          funScore: 0,
+          coworkingSpacesCount: 0,
+          highlights: [],
+        });
+      }
+      setNotice(`Added "${city.trim()}, ${summary.name}" (${arrivalDate} – ${departureDate}) to Travel.`);
+      setCity('');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not save trip. Retry.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div id="explore-view" className="max-w-5xl mx-auto space-y-5">
+      <header>
+        <p className="nd-eyebrow">Research destinations</p>
+        <h1 className="nd-page-title mt-2">Explore</h1>
+        <p className="text-sm text-stone-600 mt-2">
+          Start with official information and your real travel records instead of unverified city rankings.
+        </p>
+      </header>
+
+      <section className="nd-card space-y-4">
+        <h2 className="font-semibold flex gap-2 items-center">
+          <Compass size={19} /> Destination research
+        </h2>
+
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Country scope filter">
+          {(
+            [
+              ['all', 'All countries'],
+              ['schengen', 'Schengen Area'],
+              ['non-schengen', 'Non-Schengen'],
+              ['mine', 'In my records'],
+            ] as const
+          ).map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => setFilter(id)}
+              className={filter === id ? 'nd-primary' : 'nd-secondary'}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+
+        <div className="grid sm:grid-cols-2 gap-3">
+          <label className="text-xs">
+            Search country
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              className="block w-full rounded-xl border border-stone-200 p-3 mt-1 text-sm"
+              placeholder="Search country or ISO code"
+            />
+          </label>
+          <label className="text-xs">
+            Destination ({matches.length})
+            <select
+              className="block w-full rounded-xl border border-stone-200 p-3 mt-1 text-sm"
+              value={country}
+              onChange={(e) => {
+                setCountry(e.target.value);
+                setError('');
+                setNotice('');
+              }}
+            >
+              <option value="">Choose country</option>
+              {matches.map((c) => (
+                <option key={c.code} value={c.code}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+
+        {summary && (
+          <div className="space-y-4 pt-2 border-t border-stone-100">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-base font-semibold text-stone-900">
+                {summary.name} ({summary.code})
+              </p>
+              <span className="text-xs font-medium text-stone-700 inline-flex items-center gap-1">
+                <ShieldCheck size={14} className="text-orange-700" />
+                {summary.isSchengen
+                  ? `Schengen Area · ${summary.schengenRemainingDays} / 90 rolling days left`
+                  : 'Outside Schengen 90/180 zone'}
+              </span>
+            </div>
+
+            <div className="grid sm:grid-cols-3 gap-3">
+              <div className="rounded-xl bg-stone-50 p-3">
+                <p className="text-xs text-stone-600">Your trips here</p>
+                <p className="nd-metric">{summary.plannedTripsCount}</p>
+              </div>
+              <div className="rounded-xl bg-stone-50 p-3">
+                <p className="text-xs text-stone-600">Recorded short stays</p>
+                <p className="nd-metric">{summary.recordedStaysCount}</p>
+              </div>
+              <div className="rounded-xl bg-stone-50 p-3">
+                <p className="text-xs text-stone-600">Recorded tax presence</p>
+                <p className="nd-metric">
+                  {summary.taxDaysRecorded !== null ? `${summary.taxDaysRecorded}d` : 'None'}
+                </p>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <p className="text-xs font-semibold text-stone-700">Official resources</p>
+              {summary.officialLinks.length > 0 ? (
+                summary.officialLinks.map((link) => (
+                  <a
+                    className="nd-link flex"
+                    key={link.url}
+                    href={link.url}
+                    rel="noreferrer"
+                    target="_blank"
+                  >
+                    {link.label} <ExternalLink size={14} />
+                  </a>
+                ))
+              ) : (
+                <p className="text-sm text-stone-600">
+                  No reviewed country-specific guide yet. Check the destination&apos;s official immigration authority and embassy.
+                </p>
+              )}
+            </div>
+
+            <form onSubmit={(e) => void handlePlanTrip(e)} className="rounded-xl border border-stone-200 bg-stone-50/60 p-4 space-y-3">
+              <h3 className="font-semibold text-sm flex items-center gap-2">
+                <Plane size={16} className="text-orange-700" /> Plan a trip to {summary.name}
+              </h3>
+              <div className="grid sm:grid-cols-3 gap-2">
+                <label className="text-xs">
+                  City
+                  <input
+                    required
+                    minLength={2}
+                    maxLength={80}
+                    className="block w-full mt-1 rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm"
+                    value={city}
+                    onChange={(e) => setCity(e.target.value)}
+                    placeholder={`City in ${summary.name}`}
+                  />
+                </label>
+                <label className="text-xs">
+                  Arrival date
+                  <input
+                    required
+                    type="date"
+                    className="block w-full mt-1 rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm"
+                    value={arrivalDate}
+                    onChange={(e) => setArrivalDate(e.target.value)}
+                  />
+                </label>
+                <label className="text-xs">
+                  Departure date
+                  <input
+                    required
+                    type="date"
+                    min={arrivalDate}
+                    className="block w-full mt-1 rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm"
+                    value={departureDate}
+                    onChange={(e) => setDepartureDate(e.target.value)}
+                  />
+                </label>
+              </div>
+              {error && (
+                <p role="alert" className="text-xs text-red-700">
+                  {error}
+                </p>
+              )}
+              {notice && (
+                <p role="status" className="text-xs text-emerald-800">
+                  {notice}
+                </p>
+              )}
+              <button type="submit" className="nd-primary" disabled={busy}>
+                <Plane size={15} /> {busy ? 'Adding trip…' : 'Add to my trips'}
+              </button>
+            </form>
+          </div>
+        )}
+
+        <p className="text-xs text-stone-500">
+          No unverified live prices, Wi-Fi speeds, safety rankings, GPS activity or workspace listings are fabricated.
+        </p>
+      </section>
+
+      <section className="nd-card space-y-3">
+        <h2 className="font-semibold">Official European resources</h2>
+        {[
+          { label: 'EU immigration portal', url: RULE_SOURCES.residency },
+          { label: 'Schengen short-stay calculator', url: RULE_SOURCES.calculator },
+          { label: 'Applying for a Schengen visa', url: RULE_SOURCES.visa },
+        ].map((x) => (
+          <a className="nd-link flex" key={x.url} href={x.url} target="_blank" rel="noreferrer">
+            {x.label} <ExternalLink size={14} />
+          </a>
+        ))}
+        <p className="text-xs text-stone-500">Links are references, not personalized eligibility decisions.</p>
+      </section>
+    </div>
+  );
 }

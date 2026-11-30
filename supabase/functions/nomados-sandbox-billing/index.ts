@@ -1,9 +1,11 @@
 // Staged only. No live API base, no live transaction creation.
 import {SANDBOX_API,parseAction,isUuid,isId,validPrice,transactionMatches,subscriptionMatches,refundMatches,portalLink} from './contract.ts';
-const cors={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'authorization, apikey, content-type, x-client-info','Cache-Control':'no-store','Content-Type':'application/json'};
-const reply=(status:number,data:unknown)=>new Response(JSON.stringify(data),{status,headers:cors});
+import {handleCors} from '../_shared/cors.ts';
 Deno.serve(async req=>{
- if(req.method==='OPTIONS')return new Response(null,{status:204,headers:cors});
+ const corsCheck=handleCors(req,Deno.env.get('NOMADOS_ALLOWED_ORIGINS'));
+ if(corsCheck.blocked)return corsCheck.blocked;
+ if(corsCheck.preflight)return corsCheck.preflight;
+ const reply=(status:number,data:unknown)=>new Response(JSON.stringify(data),{status,headers:corsCheck.headers});
  if(req.method!=='POST')return reply(405,{error:'POST required'});
  if(Deno.env.get('NOMADOS_SANDBOX_BILLING_ENABLED')!=='true')return reply(503,{error:'Sandbox billing disabled'});
  const url=Deno.env.get('SUPABASE_URL'),anon=Deno.env.get('SUPABASE_ANON_KEY'),service=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY'),key=Deno.env.get('PADDLE_SANDBOX_API_KEY');

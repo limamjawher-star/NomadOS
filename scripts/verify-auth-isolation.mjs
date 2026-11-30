@@ -23,6 +23,8 @@ try{
  }
  const ar=await a.auth.getUser(),br=await b.auth.getUser();
  owner=ar.data.user?.id;assert.ok(owner&&br.data.user?.id&&owner!==br.data.user.id,'Distinct accounts required');
+ const ownProfile=await a.from('profiles').select('id').eq('id',owner);assert.equal(ownProfile.data?.length,1,'Owner profile auto-synced');
+ const foreignProfile=await b.from('profiles').select('id').eq('id',owner);assert.ok(foreignProfile.error||foreignProfile.data?.length===0,'Foreign profile hidden');
  const insert=await a.from('expenses').insert({user_id:owner,date:'2026-11-29',description:'Disposable isolation fixture',category:'Other',amount:1,currency:'USD',amount_usd:1}).select('id').single();assert.ok(!insert.error&&insert.data?.id,'Owner insert');id=insert.data.id;
  const request=await a.from('account_deletion_requests').insert({user_id:owner}).select('user_id').single();assert.ok(!request.error&&request.data?.user_id===owner,'Own deletion request');
  const hidden=await b.from('account_deletion_requests').select('user_id').eq('user_id',owner);assert.ok(!hidden.error&&hidden.data?.length===0,'Foreign request hidden');

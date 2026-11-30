@@ -77,6 +77,14 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f supabase/bootstrap/admin_lifecycle.sql
       - name: Verify operator roles, support and deletion review
         run: psql -v ON_ERROR_STOP=1 -f supabase/tests/admin_lifecycle.sql
+      - name: Apply customer profile synchronization migration
+        run: psql -v ON_ERROR_STOP=1 -f supabase/bootstrap/profiles_sync.sql
+      - name: Verify customer profile synchronization and directory accuracy
+        run: psql -v ON_ERROR_STOP=1 -f supabase/tests/profiles_sync.sql
+      - name: Apply community schema migration
+        run: psql -v ON_ERROR_STOP=1 -f supabase/bootstrap/community.sql
+      - name: Verify community RLS, opt-in privacy and atomic RSVP capacity
+        run: psql -v ON_ERROR_STOP=1 -f supabase/tests/community.sql
       - name: Verify existing-schema refusal
         run: |
           if psql -v ON_ERROR_STOP=1 -f supabase/bootstrap/canonical.sql > /tmp/bootstrap.log 2>&1; then

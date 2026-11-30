@@ -4,6 +4,7 @@ import {supabase,isSupabaseConfigured} from '../../lib/supabase';
 import {useNomadStore} from '../../stores/useNomadStore';
 import {requiresMfa} from './mfaPolicy';
 import {safePreferences} from './profilePreferences';
+import {ensureProfileRecord,syncProfileRecord} from './profileSync';
 import {sessionIdentity,recoveryKey,confirmedIdentity,isRejectedSession,allowOffline} from './sessionPolicy';
 type Scope='local'|'global'|'others';
 interface AuthContextType {user:User|null;session:Session|null;isLoading:boolean;recovery:boolean;mfaRequired:boolean;verificationError:string;retryVerification:()=>void;signOut:(scope?:Scope)=>Promise<void>;savePreferences:(patch:unknown)=>Promise<void>}
@@ -46,6 +47,8 @@ export const AuthProvider:React.FC<{children:React.ReactNode}>=({children})=>{
    if(aal.error||!aal.data||!aal.data.currentLevel){reject('Could not verify authentication assurance. Retry online.');return;}
    if(requiresMfa(aal.data.currentLevel,aal.data.nextLevel)){verifiedRef.current=null;setVerified(null);setMfaRequired(true);return;}
    setMfaRequired(false);verifiedRef.current=identity;setVerified(identity);
+   // Best-effort idempotent sync so public.profiles stays populated without blocking session entry.
+   if(data.user&&!recoveryRef.current){void ensureProfileRecord(data.user).catch(()=>{});}
   }catch{reject('Session verification unavailable. Retry online.');}};
   void run();return()=>{active=false;};
  },[identity,candidate?.access_token,attempt]);
@@ -60,8 +63,10 @@ export const AuthProvider:React.FC<{children:React.ReactNode}>=({children})=>{
   try{const {data,error}=await supabase.auth.getUser();
    if(error||!confirmedIdentity(candidate.user.id,data.user)||generation!==authGeneration.current)throw Error('Sign in again.');
    const clean=safePreferences(patch),existing=safePreferences(data.user!.user_metadata.nomados_preferences);
-   const result=await supabase.auth.updateUser({data:{nomados_preferences:{...existing,...clean}}});
+   const merged={...existing,...clean};
+   const result=await supabase.auth.updateUser({data:{nomados_preferences:merged}});
    if(result.error||result.data.user?.id!==candidate.user.id||generation!==authGeneration.current)throw Error('Profile save not confirmed.');
+   await syncProfileRecord(result.data.user,merged);
   }finally{saveLock.current=false;}
  };
  const session=identity&&verified===identity?candidate:null;

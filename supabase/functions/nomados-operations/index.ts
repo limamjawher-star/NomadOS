@@ -1,8 +1,10 @@
 import {parseOperation,hasAal2} from './contract.ts';
-const cors={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'authorization, apikey, content-type, x-client-info','Cache-Control':'no-store','Content-Type':'application/json'};
-const reply=(status:number,data:unknown)=>new Response(JSON.stringify(data),{status,headers:cors});
+import {handleCors} from '../_shared/cors.ts';
 Deno.serve(async req=>{
- if(req.method==='OPTIONS')return new Response(null,{status:204,headers:cors});
+ const corsCheck=handleCors(req,Deno.env.get('NOMADOS_ALLOWED_ORIGINS'));
+ if(corsCheck.blocked)return corsCheck.blocked;
+ if(corsCheck.preflight)return corsCheck.preflight;
+ const reply=(status:number,data:unknown)=>new Response(JSON.stringify(data),{status,headers:corsCheck.headers});
  if(req.method!=='POST')return reply(405,{error:'POST required'});
  const token=req.headers.get('authorization')||'',url=Deno.env.get('SUPABASE_URL'),anon=Deno.env.get('SUPABASE_ANON_KEY'),service=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
  if(!/^Bearer [A-Za-z0-9._-]{20,4096}$/.test(token))return reply(401,{error:'Sign in required'});

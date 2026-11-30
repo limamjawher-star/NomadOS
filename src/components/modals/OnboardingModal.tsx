@@ -103,19 +103,19 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
           try {
             const { latitude, longitude } = position.coords;
             const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}`);
+            if (!res.ok) return;
             const data = await res.json();
             if (data && data.address) {
-              const city = data.address.city || data.address.town || data.address.village || data.address.state || 'Unknown';
-              setCurrentLocation(city);
+              const city = data.address.city || data.address.town || data.address.village || data.address.state;
+              if (city) setCurrentLocation(city);
             }
-          } catch (error) {
-            console.error('Failed to geocode location:', error);
+          } catch {
+            // Geolocation or reverse lookup may be restricted by browser/CSP policy; manual input stays available.
           } finally {
             setIsLocating(false);
           }
         },
-        (error) => {
-          console.error('Geolocation error:', error);
+        () => {
           setIsLocating(false);
         }
       );
