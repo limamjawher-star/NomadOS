@@ -8,6 +8,7 @@ on:
       - 'src/lib/supabase.ts'
       - 'package-lock.json'
       - 'scripts/verify-auth-isolation.mjs'
+      - 'scripts/browser-authenticated.mjs'
       - 'supabase/bootstrap/**'
       - '.github/workflows/auth-integration.yml'
   workflow_dispatch:
@@ -27,6 +28,10 @@ jobs:
       - uses: supabase/setup-cli@v3
         with:
           version: '2.122.1'
+      - name: Install isolated browser test tooling
+        run: |
+          npm install --prefix /tmp/nomados-auth-browser --no-save --package-lock=false playwright@1.56.1
+          /tmp/nomados-auth-browser/node_modules/.bin/playwright install --with-deps chromium
       - name: Start isolated Supabase stack (no production credentials)
         run: |
           mkdir -p /tmp/nomados-auth-stack
@@ -72,6 +77,9 @@ jobs:
           export NOMADOS_TEST_EMAIL_A='alice-fixture@example.test' NOMADOS_TEST_EMAIL_B='bob-fixture@example.test'
           export NOMADOS_TEST_PASSWORD_A="$(openssl rand -hex 24)" NOMADOS_TEST_PASSWORD_B="$(openssl rand -hex 24)"
           node scripts/verify-auth-isolation.mjs
+          export VITE_SUPABASE_URL='https://127.0.0.1:54322' VITE_SUPABASE_ANON_KEY="$NOMADOS_TEST_PUBLIC_KEY" PWA_TEST_PACKAGE=/tmp/nomados-auth-browser
+          node node_modules/vite/bin/vite.js build
+          node scripts/browser-authenticated.mjs
       - name: Stop disposable stack
         if: always()
         run: |
