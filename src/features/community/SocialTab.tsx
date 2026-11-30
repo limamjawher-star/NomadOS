@@ -324,14 +324,14 @@ export function SocialTab({ state, ownerId, onSignIn }: Props) {
           <p className="nd-eyebrow">Community</p>
           <h1 className="nd-page-title mt-2">Community</h1>
           <p className="text-sm text-stone-600 mt-2">
-            Real member-hosted meetups, opt-in member directory, and safety reporting backed by your authenticated account.
+            Find your people wherever life takes you.
           </p>
         </header>
         <section className="nd-card nd-empty">
           <Users size={32} />
           <h3>Sign in to join NomadOS Community</h3>
           <p>
-            Community events, RSVPs and opt-in member profiles require an authenticated account with Row Level Security. No fake attendees or placeholder profiles are shown.
+            Find real meetups and meet other travelers. Create a free account to join; your member profile stays private unless you choose to share it.
           </p>
           {onSignIn && (
             <button type="button" className="nd-primary" onClick={onSignIn}>
@@ -345,12 +345,12 @@ export function SocialTab({ state, ownerId, onSignIn }: Props) {
 
   return (
     <div id="social-view" className="max-w-5xl mx-auto space-y-5">
-      <header className="flex flex-wrap items-end justify-between gap-3">
+      <header className="nd-consumer-intro nd-community-intro">
         <div>
-          <p className="nd-eyebrow">Verified members · opt-in privacy</p>
+          <p className="nd-eyebrow">MEET PEOPLE ALONG THE WAY</p>
           <h1 className="nd-page-title mt-2">Community</h1>
           <p className="text-sm text-stone-600 mt-1">
-            Host and RSVP to real member meetups, connect with opted-in members, and keep your visibility under your control.
+            Find your people wherever life takes you. Join or host real meetups and decide what you share.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -375,11 +375,11 @@ export function SocialTab({ state, ownerId, onSignIn }: Props) {
         </div>
       </header>
 
-      <nav aria-label="Community sections" className="flex flex-wrap gap-2">
+      <nav aria-label="Community sections" className="nd-consumer-sections">
         {(
           [
             ['events', `Meetups (${events.filter((e) => e.status === 'active' && e.event_date >= today).length})`],
-            ['members', `Opt-in directory (${members.length})`],
+            ['members', `People (${members.length})`],
             ['profile', myProfile?.is_discoverable ? 'My profile (Visible)' : 'My profile (Private)'],
           ] as const
         ).map(([id, label]) => (
@@ -388,7 +388,7 @@ export function SocialTab({ state, ownerId, onSignIn }: Props) {
             type="button"
             onClick={() => setSection(id)}
             aria-current={section === id ? 'page' : undefined}
-            className={section === id ? 'nd-primary' : 'nd-secondary'}
+            className="nd-community-section"
           >
             {label}
           </button>
@@ -550,6 +550,7 @@ export function SocialTab({ state, ownerId, onSignIn }: Props) {
             </form>
           )}
 
+          {tripCities.length>0&&<section className="nd-trip-city-strip"><div className="nd-section-head"><h2>Along your journey</h2><button className="nd-link" type="button" onClick={()=>{setEventQuery('');setEventScope('trip-cities');}}>All my trip cities</button></div><div className="nd-city-chips">{tripCities.map(city=><button type="button" key={city} aria-pressed={eventScope==='upcoming'&&eventQuery===city} onClick={()=>{setEventScope('upcoming');setEventQuery(city);}}><MapPin size={13}/>{city}</button>)}</div></section>}
           <section className="nd-card space-y-3">
             <div className="grid sm:grid-cols-[1fr_auto_auto] gap-2">
               <label className="relative block">
@@ -600,7 +601,7 @@ export function SocialTab({ state, ownerId, onSignIn }: Props) {
               <h3>No matching meetups yet</h3>
               <p>
                 {events.length === 0
-                  ? 'Be the first member to host a real meetup in your city. No placeholder events are generated.'
+                  ? 'Be the first to bring people together in your city. Host a meetup or try another destination.'
                   : 'Try clearing your search or category filter, or host a new meetup.'}
               </p>
               <button type="button" className="nd-primary" onClick={() => setShowCreate(true)}>
@@ -613,7 +614,8 @@ export function SocialTab({ state, ownerId, onSignIn }: Props) {
                 const isFull = ev.spotsLeft !== null && ev.spotsLeft <= 0 && !ev.isGoing;
                 const isPast = ev.event_date < today;
                 return (
-                  <article key={ev.id} className="nd-card flex flex-col justify-between gap-4">
+                  <article key={ev.id} className="nd-card nd-meetup-card flex flex-col justify-between gap-4">
+                    <div className="nd-meetup-art" aria-hidden="true"><CalendarDays size={30} strokeWidth={1.5}/><span>{ev.city}</span></div>
                     <div className="space-y-2">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="text-xs font-semibold uppercase tracking-wide text-orange-700">
@@ -741,10 +743,10 @@ export function SocialTab({ state, ownerId, onSignIn }: Props) {
           ) : (
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {filteredMembers.map((m) => (
-                <article key={m.user_id} className="nd-card flex flex-col justify-between gap-3">
+                <article key={m.user_id} className="nd-card nd-member-card flex flex-col justify-between gap-3">
                   <div className="space-y-2">
-                    <div className="flex items-start justify-between gap-2">
-                      <h3 className="font-semibold text-sm text-stone-900 break-words">
+                    <div className="flex items-center gap-3"><span className="nd-member-avatar" aria-hidden="true">{m.display_name.trim().slice(0,1).toUpperCase()}</span>
+                      <h3 className="font-semibold text-base text-stone-900 break-words">
                         {m.display_name}
                         {m.user_id === ownerId && <span className="text-xs text-stone-500 font-normal"> (You)</span>}
                       </h3>
@@ -757,9 +759,7 @@ export function SocialTab({ state, ownerId, onSignIn }: Props) {
                     )}
                     {m.bio && <p className="text-sm text-stone-700 break-words">{m.bio}</p>}
                     {m.skills.length > 0 && (
-                      <p className="text-xs text-stone-600">
-                        Skills: <span className="text-stone-800">{m.skills.join(' · ')}</span>
-                      </p>
+                      <div className="nd-city-chips" aria-label="Member skills">{m.skills.map((skill,i)=><span key={skill+i}>{skill}</span>)}</div>
                     )}
                   </div>
                   {m.user_id !== ownerId && (
