@@ -83,6 +83,12 @@ try{
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Overflow: '+tab+' at '+width);
    assert.equal(await page.getByText('This page could not open',{exact:true}).count(),0);await shot(tab.toLowerCase().replaceAll(' ','-'));
   }
+  await selectTab('Explore');
+  await page.getByRole('button',{name:'Lisbon Portugal',exact:false}).click();
+  await page.getByRole('heading',{name:'Plan a trip to Portugal',exact:true}).waitFor();
+  await page.getByRole('searchbox',{name:'Search destinations'}).fill('Japan');
+  await page.getByRole('button',{name:'Japan Country guide',exact:false}).click();
+  await page.getByRole('heading',{name:'Plan a trip to Japan',exact:true}).waitFor();
   await selectTab('Account');
   const account=page.getByRole('tablist',{name:'Account sections'});
   await account.getByRole('tab',{name:'Profile',exact:true}).waitFor();
