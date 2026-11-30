@@ -1,4 +1,4 @@
-import {parseOperation,hasAal2} from './contract.ts';
+import {parseOperation,hasAal2,isModerationAction} from './contract.ts';
 import {handleCors} from '../_shared/cors.ts';
 Deno.serve(async req=>{
  const corsCheck=handleCors(req,Deno.env.get('NOMADOS_ALLOWED_ORIGINS'));
@@ -17,7 +17,7 @@ Deno.serve(async req=>{
  try{while(true){const r=await reader.read();if(r.done)break;size+=r.value.byteLength;if(size>8192){await reader.cancel();return reply(413,{error:'Request too large'});}chunks.push(r.value);}}finally{reader.releaseLock();}
  const bytes=new Uint8Array(size);let pos=0;for(const x of chunks){bytes.set(x,pos);pos+=x.byteLength;}
  const action=parseOperation(JSON.parse(new TextDecoder().decode(bytes)));if(!action)return reply(400,{error:'Invalid action'});
- const r=await fetch(url+'/rest/v1/rpc/operations_console',{method:'POST',headers:{apikey:service,Authorization:'Bearer '+service,'Content-Type':'application/json'},body:JSON.stringify({...action,p_actor:user.id}),signal:AbortSignal.timeout(10000)});
+ const r=await fetch(url+'/rest/v1/rpc/'+(isModerationAction(action.p_action)?'community_moderation_console':'operations_console'),{method:'POST',headers:{apikey:service,Authorization:'Bearer '+service,'Content-Type':'application/json'},body:JSON.stringify({...action,p_actor:user.id}),signal:AbortSignal.timeout(10000)});
  if(!r.ok)return reply(503,{error:'Operations unavailable'});const result=await r.json();if(result===null)return reply(403,{error:'Action not permitted or state changed'});
  return reply(200,{result});
  }catch{return reply(503,{error:'Operation not confirmed. Reload before retrying.'});}

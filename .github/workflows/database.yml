@@ -85,6 +85,10 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f supabase/bootstrap/community.sql
       - name: Verify community RLS, opt-in privacy and atomic RSVP capacity
         run: psql -v ON_ERROR_STOP=1 -f supabase/tests/community.sql
+      - name: Apply Community moderation
+        run: psql -v ON_ERROR_STOP=1 -f supabase/bootstrap/community_moderation.sql
+      - name: Verify moderation roles and decisions
+        run: psql -v ON_ERROR_STOP=1 -f supabase/tests/community_moderation.sql
       - name: Verify existing-schema refusal
         run: |
           if psql -v ON_ERROR_STOP=1 -f supabase/bootstrap/canonical.sql > /tmp/bootstrap.log 2>&1; then

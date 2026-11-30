@@ -66,6 +66,7 @@ jobs:
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/bootstrap/admin_lifecycle.sql
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/bootstrap/profiles_sync.sql
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/bootstrap/community.sql
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/bootstrap/community_moderation.sql
           export NOMADOS_TEST_MFA=YES NOMADOS_TEST_EXTENDED=YES
           export NOMADOS_TEST_ISOLATION=YES NOMADOS_TEST_URL="$API_URL" NOMADOS_TEST_PUBLIC_KEY="${PUBLISHABLE_KEY:-$ANON_KEY}" NOMADOS_LOCAL_SERVICE_KEY="$SERVICE_ROLE_KEY"
           export NOMADOS_TEST_EMAIL_A='alice-fixture@example.test' NOMADOS_TEST_EMAIL_B='bob-fixture@example.test'

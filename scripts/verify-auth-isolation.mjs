@@ -74,6 +74,8 @@ try{
   assert.ok(!optOut.error,'Opt-out');
   const hiddenAgain=await b.from('community_profiles').select('user_id').eq('user_id',owner);
   assert.ok(!hiddenAgain.error&&hiddenAgain.data.length===0,'Opt-out removes directory visibility');
+  const forbiddenModeration=await b.rpc('community_moderation_console',{p_actor:owner,p_action:'community_reports',p_offset:0});
+  assert.ok(forbiddenModeration.error,'Client moderation RPC denied');
   console.log('Real local Community API: profile privacy, meetup, RSVP, reporting and cancellation passed');
   const second=make();try{
    const session=await second.auth.signInWithPassword({email:env.NOMADOS_TEST_EMAIL_A,password:env.NOMADOS_TEST_PASSWORD_A});assert.ok(!session.error,'Second session login');
