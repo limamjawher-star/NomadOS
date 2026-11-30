@@ -5,3 +5,5 @@ Home now prioritizes actual next/current trip, Community, quick actions and esse
 
 ## Release gates
 Run full database, dependency, Auth/Storage and application quality gates. Chromium tests cover the new five-destination navigation, drag, contextual routes and preserved homepage. Verify with a signed-in beta account and review desktop/mobile screenshots before deployment. These changes do not implement trip-overlap sharing, messaging, maps, groups, live destination data, or new backend functionality. Those require separate consent/privacy design and real data.
+
+Second commit: chronological trip timeline with real dates and housing status; consumer finance summary; refreshed relocation, document and member cards; retained all existing forms and security notices. Country selection scrolls to the guide. No invented content or external imagery.

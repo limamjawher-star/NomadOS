@@ -745,8 +745,8 @@ export function SocialTab({ state, ownerId, onSignIn }: Props) {
               {filteredMembers.map((m) => (
                 <article key={m.user_id} className="nd-card nd-member-card flex flex-col justify-between gap-3">
                   <div className="space-y-2">
-                    <div className="flex items-start justify-between gap-2">
-                      <h3 className="font-semibold text-sm text-stone-900 break-words">
+                    <div className="flex items-center gap-3"><span className="nd-member-avatar" aria-hidden="true">{m.display_name.trim().slice(0,1).toUpperCase()}</span>
+                      <h3 className="font-semibold text-base text-stone-900 break-words">
                         {m.display_name}
                         {m.user_id === ownerId && <span className="text-xs text-stone-500 font-normal"> (You)</span>}
                       </h3>
@@ -759,9 +759,7 @@ export function SocialTab({ state, ownerId, onSignIn }: Props) {
                     )}
                     {m.bio && <p className="text-sm text-stone-700 break-words">{m.bio}</p>}
                     {m.skills.length > 0 && (
-                      <p className="text-xs text-stone-600">
-                        Skills: <span className="text-stone-800">{m.skills.join(' · ')}</span>
-                      </p>
+                      <div className="nd-city-chips" aria-label="Member skills">{m.skills.map((skill,i)=><span key={skill+i}>{skill}</span>)}</div>
                     )}
                   </div>
                   {m.user_id !== ownerId && (

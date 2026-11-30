@@ -89,10 +89,10 @@ export function DocumentVault({ owner, onSignIn }: { owner?: string; onSignIn: (
 
   return (
     <div className="max-w-5xl mx-auto space-y-5">
-      <header>
-        <p className="nd-eyebrow">Life abroad</p>
+      <header className="nd-consumer-intro nd-explore-intro"><div>
+        <p className="nd-eyebrow">YOUR PRIVATE SPACE</p>
         <h1 className="nd-page-title mt-2">Document vault</h1>
-        <p className="mt-2 text-sm text-stone-600">Organize files and expiry dates in your account.</p>
+        <p className="mt-2 text-sm text-stone-600">Organize files and expiry dates in your account.</p></div><FolderLock size={42} strokeWidth={1.2} className="text-orange-700" aria-hidden="true"/>
       </header>
 
       <section className="nd-card space-y-2">

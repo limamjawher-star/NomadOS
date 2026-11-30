@@ -196,7 +196,7 @@ export const TravelTab: React.FC<TravelTabProps> = ({
 
   return (
     <div id="travel-view" className="space-y-5 max-w-5xl mx-auto">
-      <header className="flex flex-wrap items-end justify-between gap-3"><div><p className="nd-eyebrow">Mobility</p><h1 className="nd-page-title mt-2">Travel</h1><p className="mt-2 text-sm text-stone-600">Manage destinations, stays and important dates.</p></div><button className="nd-primary" onClick={()=>{setTravelError('');setIsAddTripOpen(true);}}><Plus size={18}/> Plan a trip</button></header>
+      <header className="nd-consumer-intro nd-explore-intro"><div><p className="nd-eyebrow">YOUR JOURNEY</p><h1 className="nd-page-title mt-2">Travel</h1><p className="mt-2 text-sm text-stone-600">Plan your next stop, revisit your trips and keep important dates in sight.</p></div><button className="nd-primary" onClick={()=>{setTravelError('');setIsAddTripOpen(true);}}><Plus size={18}/> Plan a trip</button></header>
       {/* Subtabs */}
       <div className="flex bg-slate-100 p-1 rounded-xl overflow-x-auto gap-1 no-scrollbar border border-slate-200/80">
         <button
@@ -287,7 +287,7 @@ export const TravelTab: React.FC<TravelTabProps> = ({
           <div className="pt-2">
             <div className="flex items-center justify-between pb-2">
               <h4 className="text-xs font-semibold uppercase text-stone-400 tracking-wider">
-                All Planned Relocations
+                Your trip timeline
               </h4>
               {state.trips.length > 0 && (
                 <button
@@ -300,11 +300,11 @@ export const TravelTab: React.FC<TravelTabProps> = ({
               )}
             </div>
 
-            <div className="space-y-3">
-              {state.trips.map((trip) => (
+            <div className="nd-trip-timeline">
+              {[...state.trips].sort((a,b)=>a.arrivalDate.localeCompare(b.arrivalDate)).map((trip) => (
                 <div
                   key={trip.id}
-                  className="bg-white rounded-xl p-4 border border-stone-200/80 shadow-xs flex items-center gap-3.5 justify-between group hover:border-orange-200 transition-colors"
+                  className="nd-trip-timeline-card bg-white rounded-xl p-4 border border-stone-200/80 shadow-xs flex items-center gap-3.5 justify-between group hover:border-orange-200 transition-colors"
                 >
                   <div className="flex items-center gap-3.5 min-w-0">
                     {trip.coverUrl ? (
@@ -320,16 +320,17 @@ export const TravelTab: React.FC<TravelTabProps> = ({
                       </div>
                     )}
                     <div className="space-y-1 min-w-0">
-                      <div className="flex items-center gap-2">
-                        <h4 className="text-sm font-semibold text-stone-900 truncate">{trip.city}</h4>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h4 className="text-sm font-semibold text-stone-900 break-words">{trip.city}</h4>
                         <span className="text-xs text-stone-400 font-normal">{trip.country}</span>
                       </div>
                       <p className="text-xs text-stone-500 font-normal">
-                        {trip.arrivalDate} → {trip.departureDate} · {trip.visaType}
+                        {trip.arrivalDate} → {trip.departureDate}
                       </p>
+                      <p className="nd-trip-status">{trip.departureDate<localToday()?'Past trip':trip.arrivalDate>localToday()?'Upcoming':'Current stay'}</p><p className="text-xs text-stone-600">{trip.accommodationStatus}{trip.visaType?' · '+trip.visaType:''} </p>
                     </div>
                   </div>
-                  <button
+                  <button type="button" aria-label={'Delete trip to '+trip.city}
                     onClick={() => onDeleteTrip(trip.id)}
                     className="p-2 text-stone-300 hover:text-rose-500 rounded-lg shrink-0 cursor-pointer"
                   >

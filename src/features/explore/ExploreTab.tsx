@@ -21,6 +21,8 @@ export function ExploreTab({ state, onAddCityToTrip, onAddTrip }: Props) {
   const [arrivalDate, setArrivalDate] = useState(today);
   const [departureDate, setDepartureDate] = useState(today);
   const [showAll, setShowAll] = useState(false);
+  const detailsRef=React.useRef<HTMLDivElement>(null);
+  React.useEffect(()=>{if(country)detailsRef.current?.scrollIntoView({block:'nearest',behavior:'instant'});},[country]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -159,7 +161,7 @@ export function ExploreTab({ state, onAddCityToTrip, onAddTrip }: Props) {
         {!matches.length&&<p className="text-sm text-stone-600">No countries match. Try another search.</p>}
         {matches.length>12&&<button type="button" className="nd-secondary" onClick={()=>setShowAll(v=>!v)}>{showAll?'Show fewer countries':'Show all '+matches.length+' countries'}</button>}
         {summary && (
-          <div className="space-y-4 pt-2 border-t border-stone-100">
+          <div ref={detailsRef} className="space-y-4 pt-2 border-t border-stone-100" style={{scrollMarginTop:100}}>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-base font-semibold text-stone-900">
                 {summary.name} ({summary.code})
