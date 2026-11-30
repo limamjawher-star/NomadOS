@@ -1,0 +1,91 @@
+/* NomadOS workspace only. Existing palette, layout, typography and navigation remain the source of truth.
+ * Liquid-glass material inspired by the supplied tab-bar and expandable-sidebar references.
+ * No third-party animation runtime, external assets, SVG filters, or continuous animation loops. */
+.nomados-workspace {
+  --nd-glass-face: linear-gradient(160deg, #fff 0%, #ffffffea 44%, #fafaf9e8 100%);
+  --nd-glass-edge: #e7e5e4;
+  --nd-glass-depth: inset 0 1px 0 #fff, inset 0 -1px 0 #e7e5e45c, 0 5px 17px -12px #29252445, 0 1px 3px #29252409;
+  --nd-glass-selected: linear-gradient(160deg,#fff7ed 0%,#ffedd5 100%);
+  --nd-glass-ease: cubic-bezier(.2,.85,.25,1);
+}
+/* Content stays nearly opaque: no blur on scrolling cards, forms or charts. */
+.nomados-workspace #workspace-content :is(.nd-card, .glass-panel, .bg-white[class*="rounded-"][class*="border"], .bg-white[class*="rounded-"][class*="shadow"]),
+.nomados-workspace .nd-account-nav {
+  background-image: var(--nd-glass-face);
+  box-shadow: var(--nd-glass-depth);
+}
+.nomados-workspace :is(.nd-primary,.nd-secondary,.nd-account-tab,.nd-glass-nav-item) {
+  transition: box-shadow 160ms ease, background-color 160ms ease, color 160ms ease, transform 160ms var(--nd-glass-ease);
+}
+.nomados-workspace .nd-primary {box-shadow:inset 0 1px 0 #ffffff36,0 2px 5px #9a341219}
+.nomados-workspace .nd-secondary {box-shadow:inset 0 1px 0 #fff,0 1px 3px #2925240a}
+.nomados-workspace :is(.nd-primary,.nd-secondary):not(:disabled):active {transform:scale(.985)}
+.nomados-workspace .nd-account-tab[aria-selected=true],
+.nomados-workspace .nd-glass-sidebar .nd-glass-nav-item[aria-current=page] {
+  background:var(--nd-glass-selected);box-shadow:inset 0 1px 0 #fff,inset 0 -1px 0 #c2410c15,0 2px 6px #c2410c0e;
+}
+/* Blur only on stationary navigation chrome; solid white is the fallback. */
+.nomados-workspace :is(.nd-glass-sidebar,#nomados-top-header,.nd-glass-popover) {
+  background:#fff;box-shadow:var(--nd-glass-depth);
+}
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
+  .nomados-workspace :is(.nd-glass-sidebar,#nomados-top-header,.nd-glass-popover) {
+    background:linear-gradient(160deg,#fffffff2,#fafaf9e6);
+    -webkit-backdrop-filter:blur(16px) saturate(1.15);
+    backdrop-filter:blur(16px) saturate(1.15);
+  }
+}
+.nomados-workspace .nd-glass-sidebar {transition:width 220ms var(--nd-glass-ease),padding 220ms var(--nd-glass-ease)}
+.nomados-workspace .nd-glass-brand{position:relative}
+.nomados-workspace .nd-glass-brand-logo{max-width:100%;padding-right:34px}
+.nomados-workspace .nd-glass-collapse{position:absolute;top:40px;right:0;display:grid;place-items:center;width:44px;height:44px;border-radius:12px;color:#57534e}
+.nomados-workspace .nd-glass-collapse:hover{background:#f5f5f4;color:#292524}
+@media(min-width:1024px) {
+  @supports selector(:has(*)) {
+    .nomados-workspace:has(.nd-glass-sidebar[data-collapsed=true]) {padding-left:76px}
+    .nomados-workspace .nd-glass-sidebar[data-collapsed=true] {width:76px;padding-inline:10px}
+    .nomados-workspace .nd-glass-sidebar[data-collapsed=true] .nd-glass-brand-logo,
+    .nomados-workspace .nd-glass-sidebar[data-collapsed=true] :is(.nd-glass-sidebar-heading,.nd-glass-nav-label,.nd-glass-sidebar-footer){display:none}
+    .nomados-workspace .nd-glass-sidebar[data-collapsed=true] .nd-glass-brand{display:flex;justify-content:center;margin-bottom:16px}
+    .nomados-workspace .nd-glass-sidebar[data-collapsed=true] .nd-glass-collapse{position:static}
+    .nomados-workspace .nd-glass-sidebar[data-collapsed=true] .nd-glass-nav-item{justify-content:center;padding-inline:0;min-height:44px}
+  }
+  @supports not selector(:has(*)) {.nomados-workspace .nd-glass-collapse{display:none}}
+}
+/* A single moving lens; original four tabs + More stay fully accessible. */
+.nomados-workspace .nd-glass-mobile {background:transparent;border-top-color:transparent;pointer-events:none}
+.nomados-workspace .nd-glass-mobile > *{pointer-events:auto}
+.nomados-workspace .nd-glass-tabbar {
+  position:relative;isolation:isolate;gap:0;padding:4px;border:1px solid var(--nd-glass-edge);border-radius:24px;
+  background:#fff;box-shadow:inset 0 1px 0 #fff,inset 0 -1px 1px #e7e5e4,0 7px 26px -8px #29252438;
+  touch-action:pan-y;
+}
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
+  .nomados-workspace .nd-glass-tabbar{background:#ffffffe3;-webkit-backdrop-filter:blur(20px) saturate(1.25);backdrop-filter:blur(20px) saturate(1.25)}
+}
+.nomados-workspace .nd-glass-lens {
+  position:absolute;z-index:-1;pointer-events:none;top:4px;bottom:4px;left:4px;
+  width:calc((100% - 8px)/5);border-radius:19px;
+  transform:translateX(calc(var(--nd-lens-slot,0)*100%));
+  background:var(--nd-glass-selected);
+  box-shadow:inset 0 1.5px 1px #fff,inset 0 -1px 1px #c2410c20,0 2px 6px #29252412;
+  transition:transform 260ms var(--nd-glass-ease),box-shadow 160ms ease;
+}
+.nomados-workspace .nd-glass-tabbar[data-dragging=true] .nd-glass-lens{transition:transform 90ms ease;box-shadow:inset 0 1px 1px #fff,0 3px 10px #29252426}
+.nomados-workspace .nd-glass-tabbar .nd-glass-nav-item {background:transparent;flex:1 1 0;min-width:0;min-height:48px;touch-action:pan-y}
+.nomados-workspace .nd-glass-tabbar .nd-glass-nav-item:active {transform:scale(.96)}
+.nomados-workspace .nd-glass-tabbar .nd-glass-nav-item:focus-visible{outline-offset:-2px}
+@media (prefers-reduced-motion:reduce) {
+  .nomados-workspace :is(.nd-glass-lens,.nd-glass-sidebar,.nd-glass-nav-item,.nd-primary,.nd-secondary){transition:none!important}
+  .nomados-workspace :is(.nd-glass-nav-item,.nd-primary,.nd-secondary):active{transform:none}
+}
+@media (prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active) {
+  .nomados-workspace :is(.nd-glass-sidebar,#nomados-top-header,.nd-glass-popover,.nd-glass-tabbar){background:#fff;backdrop-filter:none;-webkit-backdrop-filter:none}
+  .nomados-workspace #workspace-content :is(.nd-card,.glass-panel,.bg-white[class*="rounded-"][class*="border"],.bg-white[class*="rounded-"][class*="shadow"]),.nomados-workspace .nd-account-nav{background-image:none;box-shadow:none}
+  .nomados-workspace .nd-glass-lens{background:#ffedd5;box-shadow:none;border:1px solid #c2410c}
+}
+@media(forced-colors:active) {
+  .nomados-workspace .nd-glass-lens{display:none}
+  .nomados-workspace .nd-glass-nav-item:is([aria-current=page],[aria-expanded=true]){outline:2px solid Highlight;outline-offset:-2px}
+  .nomados-workspace .nd-glass-tabbar{border-color:CanvasText;box-shadow:none}
+}
