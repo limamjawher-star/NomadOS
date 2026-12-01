@@ -197,66 +197,60 @@ export const TravelTab: React.FC<TravelTabProps> = ({
 
   return (
     <div id="travel-view" className="space-y-5 max-w-5xl mx-auto">
-      <header className="nd-consumer-intro nd-explore-intro"><div><p className="nd-eyebrow">YOUR JOURNEY</p><h1 className="nd-page-title mt-2">Travel</h1><p className="mt-2 text-sm text-stone-600">Trips, plans and important dates.</p></div><button className="nd-primary" onClick={()=>{setTravelError('');setIsAddTripOpen(true);}}><Plus size={18}/> Plan a trip</button></header>
+      <header className="nd-consumer-intro nd-explore-intro"><div><p className="nd-eyebrow">Your journey</p><h1 className="nd-page-title mt-1">Travel</h1><p className="mt-1 text-sm text-stone-600">Trips, itineraries, visas, and currency.</p></div><button type="button" className="nd-primary" onClick={()=>{setTravelError('');setIsAddTripOpen(true);}}><Plus size={18}/> Plan a trip</button></header>
       {/* Subtabs */}
-      <div className="flex bg-slate-100 p-1 rounded-xl overflow-x-auto gap-1 no-scrollbar border border-slate-200/80">
+      <div className="nd-glass-segmented no-scrollbar">
         <button
+          type="button"
+          data-active={subTab === 'trips'}
           aria-pressed={subTab === 'trips'} onClick={() => setSubTab('trips')}
-          className={`flex-1 py-2 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 whitespace-nowrap transition-all ${
-            subTab === 'trips' ? 'bg-orange-500 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
-          }`}
         >
-          <Plane className="w-3.5 h-3.5" strokeWidth={1.75} />
+          <Plane className="w-3.5 h-3.5" strokeWidth={1.85} />
           <span>Trips</span>
         </button>
 
         <button
+          type="button"
+          data-active={subTab === 'day'}
           aria-pressed={subTab === 'day'} onClick={() => setSubTab('day')}
-          className={`flex-1 py-2 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 whitespace-nowrap transition-all ${
-            subTab === 'day' ? 'bg-orange-500 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
-          }`}
         >
-          <Calendar className="w-3.5 h-3.5" strokeWidth={1.75} />
+          <Calendar className="w-3.5 h-3.5" strokeWidth={1.85} />
           <span>Day Plan</span>
         </button>
 
         <button
+          type="button"
+          data-active={subTab === 'visas'}
           aria-pressed={subTab === 'visas'} onClick={() => setSubTab('visas')}
-          className={`flex-1 py-2 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 whitespace-nowrap transition-all ${
-            subTab === 'visas' ? 'bg-orange-500 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
-          }`}
         >
-          <FileText className="w-3.5 h-3.5" strokeWidth={1.75} />
+          <FileText className="w-3.5 h-3.5" strokeWidth={1.85} />
           <span>Visas & Docs</span>
         </button>
 
         <button
+          type="button"
+          data-active={subTab === 'expenses'}
           aria-pressed={subTab === 'expenses'} onClick={() => setSubTab('expenses')}
-          className={`flex-1 py-2 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 whitespace-nowrap transition-all ${
-            subTab === 'expenses' ? 'bg-orange-500 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
-          }`}
         >
-          <DollarSign className="w-3.5 h-3.5" strokeWidth={1.75} />
+          <DollarSign className="w-3.5 h-3.5" strokeWidth={1.85} />
           <span>Expenses</span>
         </button>
 
         <button
+          type="button"
+          data-active={subTab === 'converter'}
           aria-pressed={subTab === 'converter'} onClick={() => setSubTab('converter')}
-          className={`flex-1 py-2 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 whitespace-nowrap transition-all ${
-            subTab === 'converter' ? 'bg-orange-500 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
-          }`}
         >
-          <ArrowRightLeft className="w-3.5 h-3.5" strokeWidth={1.75} />
+          <ArrowRightLeft className="w-3.5 h-3.5" strokeWidth={1.85} />
           <span>FX</span>
         </button>
 
         <button
+          type="button"
+          data-active={subTab === 'tax'}
           aria-pressed={subTab === 'tax'} onClick={() => setSubTab('tax')}
-          className={`flex-1 py-2 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 whitespace-nowrap transition-all ${
-            subTab === 'tax' ? 'bg-orange-500 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
-          }`}
         >
-          <Scale className="w-3.5 h-3.5" strokeWidth={1.75} />
+          <Scale className="w-3.5 h-3.5" strokeWidth={1.85} />
           <span>Tax</span>
         </button>
       </div>
@@ -266,21 +260,22 @@ export const TravelTab: React.FC<TravelTabProps> = ({
         <div className="space-y-4">
           
           {state.trips.length === 0 && (
-            <div className="bg-white rounded-xl p-8 border border-stone-200/80 shadow-xs flex flex-col items-center text-center space-y-3">
-              <div className="w-12 h-12 rounded-full bg-orange-50 text-orange-600 flex items-center justify-center">
-                <Globe className="w-6 h-6" strokeWidth={1.5} />
+            <div className="nd-card flex flex-col items-center text-center py-9 space-y-3">
+              <div className="w-12 h-12 rounded-2xl bg-[#fff3ed] text-[#f54900] flex items-center justify-center">
+                <Globe className="w-6 h-6" strokeWidth={1.6} />
               </div>
               <div>
                 <h3 className="text-sm font-semibold text-stone-900">No upcoming trips</h3>
                 <p className="text-xs text-stone-500 mt-1 max-w-sm mx-auto">
-                  Add your first destination.
+                  Add your first destination to start your timeline.
                 </p>
               </div>
               <button
+                type="button"
                 onClick={() => setIsAddTripOpen(true)}
-                className="mt-2 px-4 py-2 bg-orange-500 hover:bg-orange-600 text-white font-semibold rounded-xl text-xs transition-colors shadow-xs"
+                className="nd-primary mt-1"
               >
-                Add Destination
+                <Plus className="w-4 h-4" /> Add destination
               </button>
             </div>
           )}
@@ -292,43 +287,45 @@ export const TravelTab: React.FC<TravelTabProps> = ({
               </h4>
               {state.trips.length > 0 && (
                 <button
+                  type="button"
                   onClick={() => setIsAddTripOpen(true)}
-                  className="text-xs font-semibold text-orange-600 hover:text-orange-700 flex items-center gap-1"
+                  className="nd-link"
                 >
-                  <Plus className="w-3.5 h-3.5" strokeWidth={1.75} />
-                  <span>Add Destination</span>
+                  <Plus className="w-3.5 h-3.5" strokeWidth={1.85} />
+                  <span>Add destination</span>
                 </button>
               )}
             </div>
 
             <div className="nd-trip-timeline">
-              {[...state.trips].sort((a,b)=>a.arrivalDate.localeCompare(b.arrivalDate)).map((trip) => (
+              {[...state.trips].sort((a,b)=>a.arrivalDate.localeCompare(b.arrivalDate)).map((trip) => {
+                const visual = findDestinationPhoto(trip.city, trip.countryCode);
+                return (
                 <div
                   key={trip.id}
-                  className="nd-trip-timeline-card bg-white rounded-xl p-4 border border-stone-200/80 shadow-xs flex items-center gap-3.5 justify-between group hover:border-orange-200 transition-colors"
+                  className="nd-trip-timeline-card nd-card p-4 flex items-center gap-3.5 justify-between group hover:border-[#f54900]/30 transition-colors"
                 >
                   <div className="flex items-center gap-3.5 min-w-0">
-                    {findDestinationPhoto(trip.city,trip.countryCode) ? (<div className="nd-trip-photo"><DestinationPhoto image={findDestinationPhoto(trip.city,trip.countryCode)?.image} label={trip.city}/></div>) : trip.coverUrl ? (
-                      <img
-                        src={trip.coverUrl}
-                        alt={trip.city}
-                        referrerPolicy="no-referrer"
-                        className="w-16 h-16 rounded-xl object-cover shrink-0 shadow-xs border border-stone-100"
+                    <div className="nd-trip-photo">
+                      <DestinationPhoto
+                        image={trip.coverUrl || visual?.image}
+                        label={trip.city}
+                        countryCode={trip.countryCode}
                       />
-                    ) : (
-                      <div className="w-16 h-16 rounded-xl bg-orange-50 text-orange-600 font-semibold flex items-center justify-center shrink-0">
-                        <Plane className="w-6 h-6" strokeWidth={1.75} />
-                      </div>
-                    )}
+                    </div>
                     <div className="space-y-1 min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
+                        <CountryFlag code={trip.countryCode} name={trip.country} size="xs" />
                         <h4 className="text-sm font-semibold text-stone-900 break-words">{trip.city}</h4>
-                        <span className="text-xs text-stone-400 font-normal">{trip.country}</span>
+                        <span className="text-xs text-stone-500 font-normal">{trip.country}</span>
                       </div>
-                      <p className="text-xs text-stone-500 font-normal">
+                      <p className="text-xs text-stone-500 font-normal tabular-nums">
                         {trip.arrivalDate} → {trip.departureDate}
                       </p>
-                      <p className="nd-trip-status">{trip.departureDate<localToday()?'Past trip':trip.arrivalDate>localToday()?'Upcoming':'Current stay'}</p><p className="text-xs text-stone-600">{trip.accommodationStatus}{trip.visaType?' · '+trip.visaType:''} </p>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="nd-trip-status">{trip.departureDate<localToday()?'Past trip':trip.arrivalDate>localToday()?'Upcoming':'Current stay'}</span>
+                        <span className="text-xs text-stone-500">{trip.accommodationStatus}{trip.visaType?' · '+trip.visaType:''}</span>
+                      </div>
                     </div>
                   </div>
                   <button type="button" aria-label={'Delete trip to '+trip.city}
@@ -338,7 +335,7 @@ export const TravelTab: React.FC<TravelTabProps> = ({
                     <Trash2 className="w-4 h-4" strokeWidth={1.75} />
                   </button>
                 </div>
-              ))}
+              );})}
             </div>
           </div>
         </div>
@@ -403,14 +400,15 @@ export const TravelTab: React.FC<TravelTabProps> = ({
             </div>
           </div>
 
-          {/* Floating orange add button */}
+          {/* Floating add button */}
           <div className="flex justify-end pt-2">
             <button
+              type="button"
               onClick={() => setIsAddExpenseOpen(true)}
-              className="w-12 h-12 rounded-full bg-orange-500 hover:bg-orange-600 text-white shadow-md shadow-orange-500/20 flex items-center justify-center transition-all transform active:scale-95 cursor-pointer"
+              className="w-12 h-12 rounded-full bg-[#f54900] hover:bg-[#d94000] text-white shadow-lg shadow-[#f54900]/30 flex items-center justify-center transition-all active:scale-95 cursor-pointer"
               title="Add Expense"
             >
-              <Plus className="w-6 h-6" strokeWidth={1.75} />
+              <Plus className="w-6 h-6" strokeWidth={1.85} />
             </button>
           </div>
         </div>
@@ -418,20 +416,19 @@ export const TravelTab: React.FC<TravelTabProps> = ({
 
       {/* ================= 5. FX CONVERTER ================= */}
       {subTab === 'converter' && (
-        <div className="bg-white rounded-xl p-6 border border-stone-200/80 shadow-xs space-y-6">
+        <div className="nd-card p-6 space-y-6">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-orange-100 text-orange-700 flex items-center justify-center font-semibold">
-                <ArrowRightLeft className="w-5 h-5" strokeWidth={1.75} />
+              <div className="w-10 h-10 rounded-xl bg-[#fff3ed] text-[#f54900] flex items-center justify-center font-semibold">
+                <ArrowRightLeft className="w-5 h-5" strokeWidth={1.85} />
               </div>
               <div>
-                <h3 className="font-semibold text-stone-900 text-base">Nomad Multi-Currency Converter</h3>
-                <p className="text-xs text-stone-500 font-normal">Reference exchange-rate estimates · verify current rates before converting</p>
+                <h3 className="font-semibold text-stone-900 text-base">Currency Converter</h3>
+                <p className="text-xs text-stone-500 font-normal">Reference rates · verify before converting</p>
               </div>
             </div>
-            <span className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-orange-50 border border-orange-200/80 text-[11px] font-medium text-orange-700">
-              <Sparkles className="w-3 h-3 text-orange-500" strokeWidth={1.75} />
-              {NOMAD_CURRENCIES.length} Currencies
+            <span className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#fff3ed] border border-[#f54900]/20 text-[11px] font-semibold text-[#c23900]">
+              {NOMAD_CURRENCIES.length} currencies
             </span>
           </div>
 
@@ -446,9 +443,9 @@ export const TravelTab: React.FC<TravelTabProps> = ({
                       key={preset}
                       type="button"
                       onClick={() => setCalcAmount(preset)}
-                      className={`px-2 py-0.5 rounded-lg text-[11px] font-medium transition-colors cursor-pointer ${
+                      className={`px-2.5 py-0.5 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer tabular-nums ${
                         calcAmount === preset
-                          ? 'bg-orange-600 text-white shadow-xs'
+                          ? 'bg-[#f54900] text-white shadow-xs'
                           : 'bg-stone-100 text-stone-600 hover:bg-stone-200'
                       }`}
                     >
@@ -562,8 +559,8 @@ export const TravelTab: React.FC<TravelTabProps> = ({
                     }}
                     className={`px-2.5 py-1 rounded-full text-[11px] font-medium border transition-colors cursor-pointer ${
                       calcFrom === pair.from && calcTo === pair.to
-                        ? 'bg-orange-500 border-orange-500 text-white'
-                        : 'bg-stone-50 border-stone-200/80 text-stone-700 hover:bg-stone-100'
+                        ? 'bg-[#f54900] border-[#f54900] text-white'
+                        : 'bg-white/80 border-stone-200/80 text-stone-700 hover:bg-[#fff3ed]'
                     }`}
                   >
                     {pair.label}
@@ -573,21 +570,21 @@ export const TravelTab: React.FC<TravelTabProps> = ({
             </div>
 
             {/* Converted Value Card */}
-            <div className="p-5 bg-gradient-to-br from-orange-50 to-amber-50 rounded-xl border border-orange-200 text-center space-y-2">
-              <span className="text-xs text-orange-800 font-semibold uppercase tracking-wider block">
+            <div className="p-5 bg-gradient-to-br from-[#fff3ed] to-[#ffe2d4]/60 rounded-2xl border border-[#f54900]/20 text-center space-y-2">
+              <span className="text-xs text-[#c23900] font-semibold uppercase tracking-wider block">
                 Converted Value
               </span>
               <div className="flex items-center justify-center gap-2">
-                <span className="text-3xl font-semibold text-stone-900 tracking-tight font-display">
+                <span className="text-3xl font-semibold text-stone-900 tracking-tight font-display tabular-nums">
                   {formattedConverted}
                 </span>
-                <span className="text-sm font-semibold text-orange-700 self-end mb-1">
+                <span className="text-sm font-semibold text-[#c23900] self-end mb-1">
                   {calcTo}
                 </span>
               </div>
 
               {/* Rate equation */}
-              <div className="pt-2 border-t border-orange-200/70 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs text-stone-600 font-normal">
+              <div className="pt-2 border-t border-[#f54900]/15 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs text-stone-600 font-normal tabular-nums">
                 <span>
                   1 {calcFrom} = <strong className="text-stone-900 font-semibold">{unitRate < 0.001 ? unitRate.toFixed(6) : unitRate < 1 ? unitRate.toFixed(4) : unitRate.toLocaleString('en-US', { maximumFractionDigits: 2 })}</strong> {calcTo}
                 </span>
@@ -604,32 +601,37 @@ export const TravelTab: React.FC<TravelTabProps> = ({
       {/* ================= 6. TAX VIEW ================= */}
       {subTab === 'tax' && (
         <div className="space-y-4">
-          <div className="bg-white rounded-xl p-6 border border-stone-200/80 shadow-xs space-y-4">
-            <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-xl bg-orange-100 text-orange-700 flex items-center justify-center font-semibold">
-                <Scale className="w-4 h-4" strokeWidth={1.75} />
+          <div className="nd-card p-6 space-y-4">
+            <div className="flex items-center gap-2.5">
+              <div className="w-9 h-9 rounded-xl bg-[#fff3ed] text-[#f54900] flex items-center justify-center font-semibold">
+                <Scale className="w-4 h-4" strokeWidth={1.85} />
               </div>
               <div>
-                <h3 className="font-semibold text-stone-900 text-base">Recorded tax presence</h3>
-                <p className="text-xs text-stone-500 font-normal">Day counts are planning information, not a tax residency determination.</p>
+                <h3 className="font-semibold text-stone-900 text-base">Tax presence tracker</h3>
+                <p className="text-xs text-stone-500 font-normal">Day counts for planning only.</p>
               </div>
             </div>
 
             <div className="space-y-3 pt-2">
+              {state.taxPresences.length === 0 && (
+                <p className="text-sm text-stone-500 py-2">No presence days logged yet.</p>
+              )}
               {state.taxPresences.map((tp) => (
-                <div key={tp.id} className="p-4 bg-stone-50 rounded-xl border border-stone-200 space-y-2">
+                <div key={tp.id} className="p-4 bg-white/75 rounded-2xl border border-stone-200/80 space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="font-semibold text-stone-900 text-sm">{tp.country}</span>
-                    <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${
+                    <span className="font-semibold text-stone-900 text-sm flex items-center gap-2">
+                      <CountryFlag code={tp.countryCode} name={tp.country} size="xs" />
+                      {tp.country}
+                    </span>
+                    <span className={`text-xs font-semibold px-2.5 py-0.5 rounded-full tabular-nums ${
                       tp.daysSpent > tp.maxSafeDays ? 'bg-rose-100 text-rose-800' : 'bg-emerald-100 text-emerald-800'
                     }`}>
                       {tp.daysSpent} / {tp.maxSafeDays || 1} days
                     </span>
                   </div>
-                  <div className="w-full h-2 bg-stone-200 rounded-full overflow-hidden">
-                    <div 
-                      className="h-full bg-orange-500 rounded-full" 
-                      style={{ width: `${(tp.daysSpent / (tp.maxSafeDays || 183)) * 100}%` }}
+                  <div className="nd-progress">
+                    <div
+                      style={{ width: `${Math.min(100, (tp.daysSpent / (tp.maxSafeDays || 183)) * 100)}%` }}
                     />
                   </div>
                 </div>
@@ -641,8 +643,8 @@ export const TravelTab: React.FC<TravelTabProps> = ({
 
       {/* Add Trip Modal */}
       {isAddTripOpen && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <form onSubmit={handleSaveTrip} className="bg-white rounded-xl p-6 max-w-md w-full max-h-[90vh] overflow-auto shadow-xl border border-stone-200 space-y-4 animate-in fade-in">{travelError&&<p role="alert" className="text-xs text-red-700">{travelError}</p>}
+        <div className="fixed inset-0 z-50 bg-stone-950/50 backdrop-blur-md flex items-center justify-center p-4">
+          <form onSubmit={handleSaveTrip} className="nd-glass-modal rounded-2xl p-6 max-w-md w-full max-h-[90vh] overflow-auto space-y-4 animate-in fade-in">{travelError&&<p role="alert" className="text-xs text-red-700">{travelError}</p>}
             <div className="flex items-center justify-between">
               <h3 className="font-semibold text-stone-900 text-base">Add Trip Destination</h3>
               <button
@@ -654,10 +656,10 @@ export const TravelTab: React.FC<TravelTabProps> = ({
               </button>
             </div>
 
-            {/* 1-Tap Fast Nomad Hub Presets (No manual typing required) */}
+            {/* 1-Tap Fast Nomad Hub Presets */}
             <div>
               <div className="flex items-center justify-between mb-1.5">
-                <label className="block text-xs font-semibold text-stone-700">Popular Nomad Hubs</label>
+                <label className="block text-xs font-semibold text-stone-700">Popular hubs</label>
                 <button
                   type="button"
                   onClick={() => {
@@ -668,20 +670,20 @@ export const TravelTab: React.FC<TravelTabProps> = ({
                       setNewArrival(localToday());
                     }
                   }}
-                  className="text-[11px] text-orange-600 hover:text-orange-700 font-semibold flex items-center gap-1 cursor-pointer"
+                  className="text-[11px] text-[#c23900] hover:text-[#f54900] font-semibold flex items-center gap-1 cursor-pointer"
                 >
-                  <MapPin className="w-3 h-3" strokeWidth={1.75} />
+                  <MapPin className="w-3 h-3" strokeWidth={1.85} />
                   <span>Use saved city</span>
                 </button>
               </div>
               <div className="flex flex-wrap gap-1.5">
                 {[
-                  { city: 'Chiang Mai', country: 'Thailand', flag: '🇹🇭', cost: 450, visa: 'DTV 60d' },
-                  { city: 'Lisbon', country: 'Portugal', flag: '🇵🇹', cost: 1200, visa: 'Schengen 90d' },
-                  { city: 'Bali (Canggu)', country: 'Indonesia', flag: '🇮🇩', cost: 750, visa: 'VoA B213' },
-                  { city: 'Mexico City', country: 'Mexico', flag: '🇲🇽', cost: 950, visa: 'FMM 180d' },
-                  { city: 'Bansko', country: 'Bulgaria', flag: '🇧🇬', cost: 420, visa: 'Schengen 90d' },
-                  { city: 'Barcelona', country: 'Spain', flag: '🇪🇸', cost: 1300, visa: 'Schengen 90d' },
+                  { city: 'Lisbon', country: 'Portugal', code: 'PT' },
+                  { city: 'Barcelona', country: 'Spain', code: 'ES' },
+                  { city: 'Tokyo', country: 'Japan', code: 'JP' },
+                  { city: 'Bali', country: 'Indonesia', code: 'ID' },
+                  { city: 'Tunis', country: 'Tunisia', code: 'TN' },
+                  { city: 'Bangkok', country: 'Thailand', code: 'TH' },
                 ].map((preset) => (
                   <button
                     key={preset.city}
@@ -692,9 +694,9 @@ export const TravelTab: React.FC<TravelTabProps> = ({
                       setNewHousingCost(0);
                       setNewVisaType('Unverified');
                     }}
-                    className="px-2.5 py-1 rounded-full bg-stone-100 hover:bg-orange-50 hover:text-orange-700 text-stone-700 text-[11px] font-medium border border-stone-200 transition-colors flex items-center gap-1 cursor-pointer"
+                    className="px-2.5 py-1.5 rounded-full bg-white/85 hover:bg-[#fff3ed] hover:text-[#c23900] text-stone-700 text-[11px] font-medium border border-stone-200/80 hover:border-[#f54900]/30 transition-colors flex items-center gap-1.5 cursor-pointer"
                   >
-                    <span>{preset.flag}</span>
+                    <CountryFlag code={preset.code} name={preset.country} size="xs" />
                     <span>{preset.city}</span>
                   </button>
                 ))}
@@ -751,7 +753,7 @@ export const TravelTab: React.FC<TravelTabProps> = ({
               </button>
               <button
                 type="submit" disabled={saving}
-                className="flex-1 py-2.5 bg-orange-500 hover:bg-orange-600 text-white font-semibold rounded-xl text-xs shadow-xs transition-colors cursor-pointer"
+                className="flex-1 nd-primary"
               >
                 Save Trip
               </button>
@@ -762,8 +764,8 @@ export const TravelTab: React.FC<TravelTabProps> = ({
 
       {/* Add Expense Modal */}
       {isAddExpenseOpen && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <form onSubmit={handleSaveExpense} className="bg-white rounded-xl p-6 max-w-md w-full shadow-xl border border-stone-200 space-y-4 animate-in fade-in">
+        <div className="fixed inset-0 z-50 bg-stone-950/50 backdrop-blur-md flex items-center justify-center p-4">
+          <form onSubmit={handleSaveExpense} className="nd-glass-modal rounded-2xl p-6 max-w-md w-full space-y-4 animate-in fade-in">
             <div className="flex items-center justify-between">
               <h3 className="font-semibold text-stone-900 text-base">Log Travel Expense</h3>
               <button
@@ -847,7 +849,7 @@ export const TravelTab: React.FC<TravelTabProps> = ({
               </button>
               <button
                 type="submit" disabled={saving}
-                className="flex-1 py-2.5 bg-orange-500 hover:bg-orange-600 text-white font-semibold rounded-xl text-xs shadow-xs transition-colors cursor-pointer"
+                className="flex-1 nd-primary"
               >
                 Save Expense
               </button>
@@ -858,8 +860,8 @@ export const TravelTab: React.FC<TravelTabProps> = ({
 
       {/* Add Schengen Stay Modal */}
       {isAddSchengenOpen && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <form onSubmit={handleSaveSchengenStay} className="bg-white rounded-xl p-6 max-w-md w-full shadow-xl border border-stone-200 space-y-4 animate-in fade-in">{travelError&&<p role="alert" className="text-xs text-red-700">{travelError}</p>}<p className="text-xs text-stone-600">Record only days subject to the standard short-stay calculation.</p>
+        <div className="fixed inset-0 z-50 bg-stone-950/50 backdrop-blur-md flex items-center justify-center p-4">
+          <form onSubmit={handleSaveSchengenStay} className="nd-glass-modal rounded-2xl p-6 max-w-md w-full space-y-4 animate-in fade-in">{travelError&&<p role="alert" className="text-xs text-red-700">{travelError}</p>}
             <div className="flex items-center justify-between">
               <h3 className="font-semibold text-stone-900 text-base">Record Schengen Entry</h3>
               <button

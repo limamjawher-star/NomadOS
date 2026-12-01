@@ -43,7 +43,7 @@ try{
   if(width>=1024){
    await page.getByRole('button',{name:'Collapse sidebar'}).click();
    await page.locator('.nd-glass-sidebar[data-collapsed=true]').waitFor();
-   await nav.getByRole('button',{name:'My Journey',exact:true}).waitFor();
+   await nav.getByRole('button',{name:'Travel',exact:true}).waitFor();
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Collapsed sidebar overflow');
    await shot('glass-sidebar-collapsed');
    await page.getByRole('button',{name:'Expand sidebar'}).click();
@@ -60,7 +60,19 @@ try{
    await shot('glass-mobile-drag');
    await nav.getByRole('button',{name:'Home',exact:true}).click();
   }
-  await nav.getByRole('button',{name:'My Journey',exact:true}).click();await page.getByRole('heading',{name:'Travel',exact:true}).waitFor();await shot('travel');
+  const selectTab=async(name)=>{
+   if(width>=1024){
+    const desktopMap={Overview:'Home',Travel:'Travel',Finance:'Finance',Explore:'Explore',Community:'Community','Life abroad':'Relocation',Notifications:'Reminders',Documents:'Documents',Intelligence:'Assistant',Account:'Account'};
+    await nav.getByRole('button',{name:desktopMap[name],exact:true}).click();
+    return;
+   }
+   const direct={Overview:'Home',Travel:'My Journey',Finance:'My Life',Explore:'Explore',Community:'Community'};
+   if(direct[name]){await nav.getByRole('button',{name:direct[name],exact:true}).click();return;}
+   const contextual={'Life abroad':'Relocation',Notifications:'Reminders',Documents:'Documents',Intelligence:'Assistant',Account:'Account'};
+   await nav.getByRole('button',{name:name==='Life abroad'?'My Journey':'My Life',exact:true}).click();
+   await page.getByRole('navigation',{name:'Section navigation'}).getByRole('button',{name:contextual[name],exact:true}).click();
+  };
+  await selectTab('Travel');await page.getByRole('heading',{name:'Travel',exact:true}).waitFor();await shot('travel');
   await page.getByRole('button',{name:'Day Plan',exact:true}).click();
   const planner=page.getByRole('heading',{name:'Day planner',exact:true});await planner.waitFor();
   await page.getByLabel('Activity',{exact:true}).fill('Guest review activity');
@@ -70,15 +82,8 @@ try{
   await page.getByText('No activities on this date.',{exact:true}).waitFor();
   await page.getByRole('button',{name:'Trips',exact:true}).click();
   console.log('Guest manual day plan create/remove passed at '+width+'px');
-  await nav.getByRole('button',{name:'My Life',exact:true}).click();await page.getByRole('heading',{name:'Monthly expense report',exact:true}).waitFor();await shot('finance');
-  const selectTab=async(name)=>{
-   const direct={Overview:'Home',Travel:'My Journey',Finance:'My Life',Explore:'Explore',Community:'Community'};
-   if(direct[name]){await nav.getByRole('button',{name:direct[name],exact:true}).click();return;}
-   const contextual={'Life abroad':'Relocation',Notifications:'Reminders',Documents:'Documents',Intelligence:'Assistant',Account:'Account'};
-   await nav.getByRole('button',{name:name==='Life abroad'?'My Journey':'My Life',exact:true}).click();
-   await page.getByRole('navigation',{name:'Section navigation'}).getByRole('button',{name:contextual[name],exact:true}).click();
-  };
-  for(const [tab,heading] of [['Life abroad','Relocation workspace'],['Notifications','Notifications'],['Documents','Document vault'],['Explore','Explore'],['Intelligence','NomadOS Intelligence'],['Community','Community'],['Account','Your account']]){
+  await selectTab('Finance');await page.getByRole('heading',{name:'Finance',exact:true}).waitFor();await shot('finance');
+  for(const [tab,heading] of [['Life abroad','Relocation'],['Notifications','Reminders'],['Documents','Documents'],['Explore','Explore'],['Intelligence','Assistant'],['Community','Community'],['Account','Your account']]){
    await selectTab(tab);await page.getByRole('heading',{name:heading,exact:true}).first().waitFor();
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Overflow: '+tab+' at '+width);
    assert.equal(await page.getByText('This page could not open',{exact:true}).count(),0);await shot(tab.toLowerCase().replaceAll(' ','-'));
@@ -86,8 +91,8 @@ try{
   await selectTab('Explore');
   const photoRail=page.locator('.nd-photo-rail');
   await photoRail.waitFor();
-  assert.equal(await photoRail.getByRole('button').count(),5,'Five featured destinations');
-  await photoRail.locator('.nd-photo-fallback').first().waitFor();
+  assert.equal(await photoRail.getByRole('button').count(),6,'Six featured destinations');
+  await photoRail.locator('img').first().waitFor();
   await page.getByRole('button',{name:'Barcelona Spain',exact:false}).click();
   await page.getByRole('heading',{name:'Plan a trip to Spain',exact:true}).waitFor();
   await page.getByRole('button',{name:'Lisbon Portugal',exact:false}).click();
@@ -117,20 +122,20 @@ try{
   await account.getByRole('tab',{name:'Profile',exact:true}).click();
   await page.locator('.nd-skip-link').focus();await page.keyboard.press('Enter');
   assert.equal(await page.evaluate(()=>document.activeElement?.id),'workspace-content');
-  assert.equal(await nav.getByRole('button').count(),5,'Five primary destinations');
+  assert.equal(await nav.getByRole('button').count(),width>=1024?10:5,'Expected workspace destinations');
   await selectTab('Documents');await page.getByRole('button',{name:'Sign in',exact:true}).last().waitFor();
   assert.equal(await page.getByRole('button',{name:'Upload test file',exact:true}).count(),0);
   await selectTab('Community');await page.getByRole('heading',{name:'Sign in to join NomadOS Community',exact:true}).waitFor();
   await selectTab('Overview');await page.getByRole('textbox',{name:'Search workspace'}).fill('finance');
   await page.getByRole('button',{name:'Finance finance',exact:true}).click();
-  await page.getByRole('heading',{name:'Monthly expense report',exact:true}).waitFor();
+  await page.getByRole('heading',{name:'Finance',exact:true}).waitFor();
     await page.evaluate(()=>navigator.serviceWorker.ready);
   await page.reload({waitUntil:'domcontentloaded'});await page.locator('#landing-launch-app-btn').waitFor();
   await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
   await context.setOffline(true);await page.goto(base+'/',{waitUntil:'domcontentloaded'});await page.locator('#landing-launch-app-btn').waitFor();
   await page.locator('#landing-launch-app-btn').click();await page.locator('#home-dashboard-view').waitFor();
   await page.locator('#offline-status-banner').waitFor();
-  await nav.getByRole('button',{name:'My Journey',exact:true}).click();await page.getByRole('heading',{name:'Travel',exact:true}).waitFor();
+  await selectTab('Travel');await page.getByRole('heading',{name:'Travel',exact:true}).waitFor();
   await context.close();console.log('Chromium guest online/offline shell passed at '+width+'px');
  }
 }finally{await browser?.close();server.kill();}

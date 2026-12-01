@@ -90,20 +90,15 @@ export function DocumentVault({ owner, onSignIn }: { owner?: string; onSignIn: (
   return (
     <div className="max-w-5xl mx-auto space-y-5">
       <header className="nd-consumer-intro nd-explore-intro"><div>
-        <p className="nd-eyebrow">YOUR PRIVATE SPACE</p>
-        <h1 className="nd-page-title mt-2">Document vault</h1>
-        <p className="mt-2 text-sm text-stone-600">Files and expiry dates.</p></div><FolderLock size={42} strokeWidth={1.2} className="text-orange-700" aria-hidden="true"/>
+        <p className="nd-eyebrow">Private space</p>
+        <h1 className="nd-page-title mt-1">Documents</h1>
+        <p className="mt-1 text-sm text-stone-600">Keep files and expiry dates organized.</p></div><FolderLock size={42} strokeWidth={1.25} className="text-[#f54900]" aria-hidden="true"/>
       </header>
 
-      <section className="nd-card space-y-2">
-        <h2 className="font-semibold flex gap-2 items-center">
-          <FolderLock size={20} className="text-orange-700" />
-          Private storage beta
-        </h2>
-        <p className="text-sm text-stone-600">
-          Files are stored in an account-restricted cloud bucket, not a public link. This is not end-to-end
-          encrypted storage. Malware scanning and hosted isolation tests are not yet verified. Use only harmless
-          test files; do not upload real passports, IDs, medical records or financial statements yet.
+      <section className="nd-card flex items-start gap-3">
+        <FolderLock size={19} className="text-[#f54900] shrink-0 mt-0.5" />
+        <p className="text-xs text-stone-600 leading-relaxed">
+          <strong className="text-stone-900">Private beta storage:</strong> Account-restricted bucket (not end-to-end encrypted). Use non-sensitive test files only during beta.
         </p>
       </section>
 

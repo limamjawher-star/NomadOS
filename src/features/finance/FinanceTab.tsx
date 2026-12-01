@@ -319,81 +319,65 @@ export const FinanceTab: React.FC<FinanceTabProps> = ({
     <div id="finance-planning-view" className="space-y-5 max-w-5xl mx-auto">
       {/* 1. SECTION TITLE & SUB-NAV TABS */}
       <div className="nd-money-header space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <div className="w-10 h-10 rounded-xl bg-orange-500 text-white flex items-center justify-center shadow-xs">
-              <Wallet className="w-5 h-5" strokeWidth={1.75} />
+        <div className="nd-consumer-intro nd-explore-intro">
+          <div className="flex items-center gap-3">
+            <div className="w-11 h-11 rounded-2xl bg-[#f54900] text-white flex items-center justify-center shadow-md shadow-[#f54900]/25">
+              <Wallet className="w-5 h-5" strokeWidth={1.85} />
             </div>
             <div>
-              <h1 className="nd-page-title">
-                Finance
-              </h1>
-              <p className="text-xs text-stone-500 font-normal"></p>
+              <p className="nd-eyebrow">Money</p>
+              <h1 className="nd-page-title">Finance</h1>
             </div>
           </div>
 
           <button
+            type="button"
             onClick={() => setIsAddExpenseOpen(true)}
-            className="px-3.5 py-2 bg-orange-500 hover:bg-orange-600 text-white text-xs font-semibold rounded-xl shadow-xs flex items-center gap-1.5 transition-colors cursor-pointer"
+            className="nd-primary"
           >
-            <Plus className="w-4 h-4" strokeWidth={1.75} />
-            <span className="inline">Log expense</span>
+            <Plus className="w-4 h-4" strokeWidth={1.85} />
+            <span>Log expense</span>
           </button>
         </div>
 
-        {/* 5 Segmented Subtabs */}
-        <div className="flex overflow-x-auto gap-1.5 p-1 bg-stone-100/90 rounded-xl border border-stone-200/80 text-xs no-scrollbar">
+        {/* 5 Segmented Glass Subtabs */}
+        <div className="nd-glass-segmented no-scrollbar">
           <button
+            type="button"
+            data-active={subView === 'overview'}
             onClick={() => setSubView('overview')}
-            className={`flex-1 min-w-[75px] py-1.5 px-3 rounded-lg transition-all whitespace-nowrap text-center cursor-pointer ${
-              subView === 'overview'
-                ? 'bg-orange-500 text-white shadow-xs font-semibold'
-                : 'text-stone-500 font-normal hover:text-stone-800'
-            }`}
           >
             Overview
           </button>
           <button
+            type="button"
+            data-active={subView === 'expenses'}
             onClick={() => setSubView('expenses')}
-            className={`flex-1 min-w-[85px] py-1.5 px-3 rounded-lg transition-all whitespace-nowrap text-center cursor-pointer ${
-              subView === 'expenses'
-                ? 'bg-orange-500 text-white shadow-xs font-semibold'
-                : 'text-stone-500 font-normal hover:text-stone-800'
-            }`}
           >
             Expenses ({state.expenses.length})
           </button>
           <button
+            type="button"
+            data-active={subView === 'income'}
             onClick={() => setSubView('income')}
-            className={`flex-1 min-w-[80px] py-1.5 px-3 rounded-lg transition-all whitespace-nowrap text-center cursor-pointer ${
-              subView === 'income'
-                ? 'bg-orange-500 text-white shadow-xs font-semibold'
-                : 'text-stone-500 font-normal hover:text-stone-800'
-            }`}
           >
             Income ({state.incomes.length})
           </button>
           <button
+            type="button"
+            data-active={subView === 'tax'}
             onClick={() => setSubView('tax')}
-            className={`flex-1 min-w-[85px] py-1.5 px-3 rounded-lg transition-all whitespace-nowrap flex items-center justify-center gap-1 cursor-pointer ${
-              subView === 'tax'
-                ? 'bg-orange-500 text-white shadow-xs font-semibold'
-                : 'text-stone-500 font-normal hover:text-stone-800'
-            }`}
           >
-            <ShieldCheck className="w-3.5 h-3.5" strokeWidth={1.75} />
+            <ShieldCheck className="w-3.5 h-3.5" strokeWidth={1.85} />
             <span>Tax & FEIE</span>
           </button>
           <button
+            type="button"
+            data-active={subView === 'planner'}
             onClick={() => setSubView('planner')}
-            className={`flex-1 min-w-[75px] py-1.5 px-3 rounded-lg transition-all whitespace-nowrap flex items-center justify-center gap-1 cursor-pointer ${
-              subView === 'planner'
-                ? 'bg-orange-500 text-white shadow-xs font-semibold'
-                : 'text-stone-500 font-normal hover:text-stone-800'
-            }`}
           >
             <span>Runway</span>
-            <Sparkles className="w-3 h-3" strokeWidth={1.75} />
+            <Sparkles className="w-3 h-3" strokeWidth={1.85} />
           </button>
         </div>
       </div>
@@ -401,11 +385,11 @@ export const FinanceTab: React.FC<FinanceTabProps> = ({
       {/* =========================================================================
           VIEW 1: OVERVIEW & CASH FLOW PULSE
          ========================================================================= */}
-      {subView==='overview'&&<div className="space-y-5"><section className="nd-money-hero"><div><p className="nd-eyebrow">THIS MONTH</p><h2>{usd(metrics.monthSpend)}</h2><p className="text-sm text-stone-600">{metrics.budget?'of '+usd(metrics.budget)+' planned budget':'No monthly budget set'}</p></div><div className="nd-money-remaining"><p className="nd-eyebrow">{metrics.budget?(metrics.remaining>=0?'LEFT IN BUDGET':'ABOVE BUDGET'):'RECORDED SAVINGS'}</p><strong>{usd(metrics.budget?Math.abs(metrics.remaining):state.savingsTotalUSD)}</strong><button className="nd-secondary" onClick={()=>setIsAddExpenseOpen(true)}><Plus size={16}/> Log expense</button></div>{metrics.budget>0&&<div className="nd-progress"><div style={{width:Math.min(100,metrics.monthSpend/metrics.budget*100)+'%'}}/></div>}</section>
-       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3"><div className="nd-card"><p className="nd-metric-label">Monthly income</p><p className="nd-metric">{usd(metrics.income)}</p><p className="text-xs text-stone-600">{state.incomes.length} income streams</p><button className="nd-link mt-3" onClick={()=>setSubView('income')}>Manage income <ChevronRight size={15}/></button></div><div className="nd-card"><p className="nd-metric-label">Projected monthly balance</p><p className="nd-metric">{state.incomes.length?usd(metrics.projected):'—'}</p><p className="text-xs text-stone-600">After budget and reserve</p></div></div>
-       <div className="grid md:grid-cols-2 gap-4"><section className="nd-card space-y-4"><div className="nd-section-head"><h2>Monthly budget</h2><button className="nd-link" onClick={()=>setSubView('planner')}>Plan <ChevronRight size={15}/></button></div><div className="flex justify-between text-sm"><span>{usd(metrics.monthSpend)} spent</span><strong>{usd(metrics.budget)} budget</strong></div><div className="nd-progress"><div style={{width:metrics.budget?Math.min(100,metrics.monthSpend/metrics.budget*100)+'%':'0%'}}/></div><p className="text-sm text-stone-600">{metrics.remaining>=0?usd(metrics.remaining)+' remaining':usd(-metrics.remaining)+' above budget'}</p><p className="text-xs text-stone-500">Planning estimates, not bank balances.</p></section><section className="nd-card"><div className="nd-section-head"><h2>Spending by category</h2><button className="nd-link" onClick={()=>setSubView('expenses')}>All expenses</button></div>{metrics.categoryTotals.length?metrics.categoryTotals.map(([category,amount])=><div key={category} className="mt-3"><div className="flex justify-between gap-2 text-xs mb-1"><span>{category}</span><strong>{usd(amount)}</strong></div><div className="nd-progress"><div style={{width:metrics.monthSpend?Math.max(0,Math.min(100,amount/metrics.monthSpend*100))+'%':'0%'}}/></div></div>):<div className="nd-empty"><Wallet size={26}/><h3>No spending recorded</h3><p>Log your first expense to see a breakdown.</p><button className="nd-secondary" onClick={()=>setIsAddExpenseOpen(true)}>Log expense</button></div>}</section></div>
-       <section className="nd-card"><div className="nd-section-head"><h2>Savings goals</h2><button className="nd-link" onClick={()=>setSubView('planner')}>View planner <ChevronRight size={15}/></button></div>{state.financialGoals.length?state.financialGoals.map(g=><div key={g.id} className="py-3 border-t border-stone-100"><div className="flex justify-between text-sm gap-2"><strong>{g.title}</strong><span>{usd(g.currentUSD)} / {usd(g.targetUSD)}</span></div><div className="nd-progress mt-2"><div style={{width:g.targetUSD>0?Math.min(100,g.currentUSD/g.targetUSD*100)+'%':'0%'}}/></div></div>):<div className="nd-empty"><Target size={26}/><h3>No savings goals yet</h3><p></p><button className="nd-secondary" onClick={()=>setIsAddGoalOpen(true)}>Create a goal</button></div>}</section>
-       <section className="nd-card nd-transaction-preview"><div className="nd-section-head"><h2>Recent activity</h2><button className="nd-link" onClick={()=>setSubView('expenses')}>All transactions <ChevronRight size={16}/></button></div>{[...state.expenses].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,5).map(e=><div key={e.id} className="nd-transaction-row"><span className="nd-transaction-icon"><Wallet size={19}/></span><div><strong>{e.description}</strong><small>{e.category} · {e.date}</small></div><strong className="tabular-nums">{usd(e.amountUSD)}</strong></div>)}{!state.expenses.length&&<p className="text-sm text-stone-600 py-3">No transactions yet.</p>}</section>
+      {subView==='overview'&&<div className="space-y-5"><section className="nd-money-hero"><div><p className="nd-eyebrow text-[#c23900]">This month</p><h2>{usd(metrics.monthSpend)}</h2><p className="text-sm text-stone-600">{metrics.budget?'of '+usd(metrics.budget)+' monthly budget':'Set a monthly budget below'}</p></div><div className="nd-money-remaining"><p className="nd-eyebrow">{metrics.budget?(metrics.remaining>=0?'Left in budget':'Above budget'):'Recorded savings'}</p><strong>{usd(metrics.budget?Math.abs(metrics.remaining):state.savingsTotalUSD)}</strong><button type="button" className="nd-secondary" onClick={()=>setIsAddExpenseOpen(true)}><Plus size={16}/> Log expense</button></div>{metrics.budget>0&&<div className="nd-progress"><div style={{width:Math.min(100,metrics.monthSpend/metrics.budget*100)+'%'}}/></div>}</section>
+       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3"><div className="nd-card"><p className="nd-metric-label">Monthly income</p><p className="nd-metric">{usd(metrics.income)}</p><p className="text-xs text-stone-500">{state.incomes.length} income streams</p><button type="button" className="nd-link mt-3" onClick={()=>setSubView('income')}>Manage income <ChevronRight size={15}/></button></div><div className="nd-card"><p className="nd-metric-label">Projected monthly balance</p><p className="nd-metric">{state.incomes.length?usd(metrics.projected):'—'}</p><p className="text-xs text-stone-500">After budget and reserve</p></div></div>
+       <div className="grid md:grid-cols-2 gap-4"><section className="nd-card space-y-4"><div className="nd-section-head"><h2>Monthly budget</h2><button type="button" className="nd-link" onClick={()=>setSubView('planner')}>Runway <ChevronRight size={15}/></button></div><div className="flex justify-between text-sm tabular-nums"><span>{usd(metrics.monthSpend)} spent</span><strong>{usd(metrics.budget)} budget</strong></div><div className="nd-progress"><div style={{width:metrics.budget?Math.min(100,metrics.monthSpend/metrics.budget*100)+'%':'0%'}}/></div><p className="text-sm text-stone-600 tabular-nums">{metrics.remaining>=0?usd(metrics.remaining)+' remaining':usd(-metrics.remaining)+' above budget'}</p></section><section className="nd-card"><div className="nd-section-head"><h2>Spending by category</h2><button type="button" className="nd-link" onClick={()=>setSubView('expenses')}>All expenses</button></div>{metrics.categoryTotals.length?metrics.categoryTotals.map(([category,amount])=><div key={category} className="mt-3"><div className="flex justify-between gap-2 text-xs mb-1"><span>{category}</span><strong className="tabular-nums">{usd(amount)}</strong></div><div className="nd-progress"><div style={{width:metrics.monthSpend?Math.max(0,Math.min(100,amount/metrics.monthSpend*100))+'%':'0%'}}/></div></div>):<div className="nd-empty"><Wallet size={26}/><h3>No spending recorded</h3><p>Log an expense to see your breakdown.</p><button type="button" className="nd-secondary" onClick={()=>setIsAddExpenseOpen(true)}>Log expense</button></div>}</section></div>
+       <section className="nd-card"><div className="nd-section-head"><h2>Savings goals</h2><button type="button" className="nd-link" onClick={()=>setSubView('planner')}>View planner <ChevronRight size={15}/></button></div>{state.financialGoals.length?state.financialGoals.map(g=><div key={g.id} className="py-3 border-t border-stone-100"><div className="flex justify-between text-sm gap-2"><strong>{g.title}</strong><span className="tabular-nums">{usd(g.currentUSD)} / {usd(g.targetUSD)}</span></div><div className="nd-progress mt-2"><div style={{width:g.targetUSD>0?Math.min(100,g.currentUSD/g.targetUSD*100)+'%':'0%'}}/></div></div>):<div className="nd-empty"><Target size={26}/><h3>No savings goals yet</h3><button type="button" className="nd-secondary" onClick={()=>setIsAddGoalOpen(true)}>Create a goal</button></div>}</section>
+       <section className="nd-card nd-transaction-preview"><div className="nd-section-head"><h2>Recent activity</h2><button type="button" className="nd-link" onClick={()=>setSubView('expenses')}>All transactions <ChevronRight size={16}/></button></div>{[...state.expenses].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,5).map(e=><div key={e.id} className="nd-transaction-row"><span className="nd-transaction-icon"><Wallet size={19}/></span><div><strong>{e.description}</strong><small>{e.category} · {e.date}</small></div><strong className="tabular-nums">{usd(e.amountUSD)}</strong></div>)}{!state.expenses.length&&<p className="text-sm text-stone-500 py-3">No transactions yet.</p>}</section>
        <FinancePlanningPanel state={state} controller={financeController}/>
       </div>}
       {subView === 'income' && (
@@ -513,11 +497,12 @@ export const FinanceTab: React.FC<FinanceTabProps> = ({
               </div>
 
               <button
+                type="button"
                 onClick={() => setIsAddExpenseOpen(true)}
-                className="px-3.5 py-2 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-semibold text-xs shadow-xs flex items-center gap-1.5 transition-colors cursor-pointer"
+                className="nd-primary"
               >
-                <Plus className="w-4 h-4" strokeWidth={1.75} />
-                <span>Log Expense</span>
+                <Plus className="w-4 h-4" strokeWidth={1.85} />
+                <span>Log expense</span>
               </button>
             </div>
           </div>
@@ -550,12 +535,13 @@ export const FinanceTab: React.FC<FinanceTabProps> = ({
               'Wellness & Leisure'
             ].map((cat) => (
               <button
+                type="button"
                 key={cat}
                 onClick={() => setExpenseFilter(cat)}
                 className={`px-3 py-1.5 rounded-full shrink-0 transition-all border cursor-pointer ${
                   expenseFilter === cat
-                    ? 'bg-orange-500 text-white border-orange-500 shadow-xs'
-                    : 'bg-white text-stone-600 border-stone-200/80 hover:bg-stone-50'
+                    ? 'bg-[#f54900] text-white border-[#f54900] shadow-xs'
+                    : 'bg-white/80 text-stone-600 border-stone-200/80 hover:bg-[#fff3ed]'
                 }`}
               >
                 {cat}
@@ -660,24 +646,24 @@ export const FinanceTab: React.FC<FinanceTabProps> = ({
               step="50"
               value={customBurnUSD}
               onChange={(e) => setCustomBurnUSD(parseInt(e.target.value))}
-              className="w-full accent-orange-500 h-2 bg-stone-100 rounded-lg cursor-pointer"
+              className="w-full accent-[#f54900] h-2 bg-stone-100 rounded-lg cursor-pointer"
             />
 
             <div className="flex items-center justify-between text-[10px] font-medium text-stone-400">
-              <span>$800 (Frugal Asia)</span>
-              <span>$2,000 (Balanced Europe)</span>
-              <span>$3,500+ (Luxury US/Tokyo)</span>
+              <span>$800</span>
+              <span>$2,000</span>
+              <span>$3,500+</span>
             </div>
           </div>
 
           {/* Country-by-Country Cost of Living Comparison Planner */}
           <div className="space-y-2.5">
-            <div className="flex items-center justify-between px-1">
-              <h4 className="text-xs font-semibold uppercase text-stone-400 tracking-wider flex items-center gap-1.5">
-                <Compass className="w-3.5 h-3.5 text-orange-500" strokeWidth={1.75} />
-                <span>City-by-City Nomad Runway Comparison</span>
-              </h4><p className="text-xs text-stone-600 mb-3">Illustrative budgeting scenarios only. These amounts are not verified current living costs.</p>
-              <span className="text-[11px] text-stone-400 font-normal">Based on ${totalSavings.toLocaleString()} savings</span>
+            <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+              <h4 className="text-xs font-semibold uppercase text-stone-500 tracking-wider flex items-center gap-1.5">
+                <Compass className="w-3.5 h-3.5 text-[#f54900]" strokeWidth={1.85} />
+                <span>Sample Runway Scenarios</span>
+              </h4>
+              <span className="text-[11px] text-stone-500 font-normal tabular-nums">Based on ${totalSavings.toLocaleString()} savings</span>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -691,10 +677,10 @@ export const FinanceTab: React.FC<FinanceTabProps> = ({
                       setSelectedCityForRunway(dest.city);
                       setCustomBurnUSD(dest.monthlyBurnUSD);
                     }}
-                    className={`bg-white rounded-xl p-3 border transition-all cursor-pointer shadow-xs hover:shadow-md ${
+                    className={`nd-card p-3 transition-all cursor-pointer ${
                       selectedCityForRunway === dest.city
-                        ? 'border-orange-500 ring-2 ring-orange-500/20'
-                        : 'border-stone-200/80 hover:border-orange-200'
+                        ? 'border-[#f54900] ring-2 ring-[#f54900]/20'
+                        : 'hover:border-[#f54900]/35'
                     }`}
                   >
                     <div className="relative rounded-lg overflow-hidden h-28 mb-3">
@@ -786,19 +772,17 @@ export const FinanceTab: React.FC<FinanceTabProps> = ({
                         <span className="font-semibold text-orange-600">{percent}%</span>
                       </div>
 
-                      <div className="w-full bg-stone-100 rounded-full h-2 overflow-hidden">
-                        <div
-                          className="bg-orange-500 h-full rounded-full transition-all"
-                          style={{ width: `${percent}%` }}
-                        />
+                      <div className="nd-progress">
+                        <div style={{ width: `${percent}%` }} />
                       </div>
                     </div>
 
                     <button
+                      type="button"
                       onClick={() => setFundingGoalId(goal.id)}
-                      className="w-full py-2 bg-orange-50 hover:bg-orange-100 text-orange-700 font-semibold rounded-xl text-xs transition-colors flex items-center justify-center gap-1 cursor-pointer"
+                      className="w-full py-2 bg-[#fff3ed] hover:bg-[#ffe2d4] text-[#c23900] font-semibold rounded-xl text-xs transition-colors flex items-center justify-center gap-1 cursor-pointer"
                     >
-                      <Plus className="w-3.5 h-3.5" strokeWidth={1.75} />
+                      <Plus className="w-3.5 h-3.5" strokeWidth={1.85} />
                       <span>Deposit to Goal</span>
                     </button>
                   </div>
@@ -815,14 +799,14 @@ export const FinanceTab: React.FC<FinanceTabProps> = ({
 
       {/* 1. Modal: Log Nomad Expense */}
       {isAddExpenseOpen && (
-        <div className="fixed inset-0 z-50 bg-stone-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-stone-950/50 backdrop-blur-md flex items-center justify-center p-4">
           <form 
             onSubmit={handleSaveExpense}
-            className="bg-white rounded-xl p-6 max-w-md w-full shadow-2xl border border-stone-200/80 space-y-4 animate-in fade-in zoom-in-95"
+            className="nd-glass-modal rounded-2xl p-6 max-w-md w-full space-y-4 animate-in fade-in zoom-in-95"
           >
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-lg bg-orange-50 text-orange-600 flex items-center justify-center border border-orange-200/60 shadow-xs">
+                <div className="w-8 h-8 rounded-lg bg-[#fff3ed] text-[#f54900] flex items-center justify-center border border-[#f54900]/20 shadow-xs">
                   <CreditCard className="w-4 h-4" strokeWidth={1.75} />
                 </div>
                 <h3 className="font-semibold text-stone-900 text-base font-display">

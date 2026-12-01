@@ -93,14 +93,14 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
         </div>
         <div className="flex items-center gap-2">
           {state.user.isPro ? (
-            <span className="px-2.5 py-1 bg-orange-50 text-orange-700 text-xs font-semibold rounded-full border border-orange-200 flex items-center gap-1">
-              <Crown className="w-3 h-3 text-orange-600" strokeWidth={1.75} />
+            <span className="px-2.5 py-1 bg-[#fff3ed] text-[#c23900] text-xs font-semibold rounded-full border border-[#f54900]/25 flex items-center gap-1">
+              <Crown className="w-3 h-3 text-[#f54900]" strokeWidth={1.75} />
               <span>PRO</span>
             </span>
           ) : (
             <button
               onClick={onOpenPricing}
-              className="px-3.5 py-1.5 bg-orange-500 hover:bg-orange-600 text-white text-xs font-semibold rounded-full shadow-xs flex items-center gap-1.5 transition-colors cursor-pointer"
+              className="px-3.5 py-1.5 bg-[#f54900] hover:bg-[#d94000] text-white text-xs font-semibold rounded-full shadow-xs flex items-center gap-1.5 transition-colors cursor-pointer"
             >
               <Crown className="w-3 h-3" strokeWidth={1.75} />
               <span>Upgrade</span>
@@ -109,7 +109,7 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
 
           <button
             onClick={handleShare}
-            className="p-2 bg-white border border-stone-200/80 text-stone-600 hover:text-stone-900 rounded-full shadow-xs transition-colors cursor-pointer"
+            className="p-2 bg-white/80 backdrop-blur-md border border-stone-200/80 text-stone-600 hover:text-stone-900 rounded-full shadow-xs transition-colors cursor-pointer"
             title="Copy app link"
           >
             <Share2 className="w-4 h-4" strokeWidth={1.75} />
@@ -117,7 +117,7 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
 
           <button
             onClick={onOpenAuth}
-            className="p-2 bg-white border border-stone-200/80 text-stone-600 hover:text-stone-900 rounded-full shadow-xs transition-colors cursor-pointer"
+            className="p-2 bg-white/80 backdrop-blur-md border border-stone-200/80 text-stone-600 hover:text-stone-900 rounded-full shadow-xs transition-colors cursor-pointer"
             title="Account Settings"
           >
             <Settings className="w-4 h-4" strokeWidth={1.75} />
@@ -138,14 +138,14 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
       )}
 
       {/* Profile Hero Card */}
-      <div className="bg-white rounded-xl p-6 border border-stone-200/80 shadow-xs flex flex-col items-center text-center space-y-4">
+      <div className="nd-card flex flex-col items-center text-center space-y-4">
         <div className="relative">
           {state.user.avatarUrl && state.user.avatarUrl.trim() !== '' ? (
             <img
               src={state.user.avatarUrl}
               alt={state.user.name || 'Nomad'}
               referrerPolicy="no-referrer"
-              className="w-24 h-24 rounded-full object-cover border-4 border-orange-500/20 shadow-sm ring-4 ring-orange-500/10 bg-stone-100"
+              className="w-24 h-24 rounded-full object-cover border-4 border-[#f54900]/20 shadow-sm ring-4 ring-[#f54900]/10 bg-stone-100"
               onError={(e) => {
                 // Fallback if image fails to load
                 e.currentTarget.style.display = 'none';
@@ -154,7 +154,7 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
             />
           ) : null}
           
-          <div className={`avatar-fallback w-24 h-24 rounded-full border-4 border-orange-500/20 shadow-sm ring-4 ring-orange-500/10 bg-stone-100 flex items-center justify-center text-stone-400 ${state.user.avatarUrl && state.user.avatarUrl.trim() !== '' ? 'hidden' : ''}`}>
+          <div className={`avatar-fallback w-24 h-24 rounded-full border-4 border-[#f54900]/20 shadow-sm ring-4 ring-[#f54900]/10 bg-stone-100 flex items-center justify-center text-stone-400 ${state.user.avatarUrl && state.user.avatarUrl.trim() !== '' ? 'hidden' : ''}`}>
             {state.user.name ? (
               <span className="text-3xl font-bold text-stone-600">{state.user.name.charAt(0).toUpperCase()}</span>
             ) : (
@@ -163,7 +163,7 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
           </div>
 
           {state.user.isPro && (
-            <div className="absolute -bottom-1 -right-1 bg-gradient-to-tr from-amber-500 to-orange-600 text-white p-1.5 rounded-full shadow-xs text-xs flex items-center justify-center">
+            <div className="absolute -bottom-1 -right-1 bg-[#f54900] text-white p-1.5 rounded-full shadow-xs text-xs flex items-center justify-center">
               <Crown className="w-3.5 h-3.5" strokeWidth={1.75} />
             </div>
           )}
@@ -173,20 +173,20 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
           <h3 className="text-xl font-semibold text-stone-900 font-display tracking-tight">
             {state.user.name || 'Digital Nomad'}
           </h3>
-          {state.user.tag && <p className="text-xs font-semibold text-orange-600 mt-0.5">{state.user.tag}</p>}
+          {state.user.tag && <p className="text-xs font-semibold text-[#c23900] mt-0.5">{state.user.tag}</p>}
           <p className="text-xs text-stone-600 font-normal mt-1">{state.user.profession || 'Explorer'}</p>
         </div>
 
         {/* Location and Nationality pills */}
         <div className="flex flex-wrap items-center justify-center gap-2">
           {(state.currentCity || state.currentCountry) && (
-            <span className="flex items-center gap-1.5 text-xs font-medium bg-stone-100 text-stone-700 px-3 py-1 rounded-full border border-stone-200/80">
-              <MapPin className="w-3.5 h-3.5 text-orange-500" strokeWidth={1.75} />
+            <span className="flex items-center gap-1.5 text-xs font-medium bg-white/75 text-stone-700 px-3 py-1 rounded-full border border-stone-200/80">
+              <MapPin className="w-3.5 h-3.5 text-[#f54900]" strokeWidth={1.75} />
               <span>{[state.currentCity, state.currentCountry].filter(Boolean).join(', ')}</span>
             </span>
           )}
           {state.user.nationalityCode && (
-            <span className="flex items-center gap-1.5 text-xs font-medium bg-stone-100 text-stone-700 px-3 py-1 rounded-full border border-stone-200/80">
+            <span className="flex items-center gap-1.5 text-xs font-medium bg-white/75 text-stone-700 px-3 py-1 rounded-full border border-stone-200/80">
               <CountryFlag code={state.user.nationalityCode} name={state.user.nationality || 'Nationality'} size="xs" />
               <span>{state.user.nationality || 'Unknown'}</span>
             </span>
@@ -216,7 +216,7 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
           <h4 className="text-sm font-semibold text-stone-900 font-display">Countries Visited</h4>
           <button
             onClick={() => setIsAddCountryOpen(true)}
-            className="text-xs font-semibold text-orange-600 hover:text-orange-700 flex items-center gap-1 cursor-pointer"
+            className="text-xs font-semibold text-[#c23900] hover:text-[#f54900] flex items-center gap-1 cursor-pointer"
           >
             + Add country
           </button>
@@ -228,7 +228,7 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
             return (
               <div
                 key={code}
-                className="bg-white rounded-xl p-3 border border-stone-200/80 shadow-xs flex flex-col items-center text-center space-y-1.5"
+                className="nd-card !p-3 flex flex-col items-center text-center space-y-1.5"
               >
                 <CountryFlag code={code} name={countryInfo.name} size="md" />
                 <span className="text-xs font-medium text-stone-800 truncate w-full">{countryInfo.name}</span>
@@ -239,9 +239,9 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
 
           <button
             onClick={() => setIsAddCountryOpen(true)}
-            className="rounded-xl p-3 border-2 border-dashed border-stone-200 hover:border-orange-400 hover:bg-orange-50/20 text-stone-400 hover:text-orange-600 transition-colors flex flex-col items-center justify-center space-y-1 min-h-[86px] cursor-pointer"
+            className="rounded-2xl p-3 border-2 border-dashed border-stone-300/80 hover:border-[#f54900] hover:bg-[#fff3ed]/60 text-stone-500 hover:text-[#c23900] transition-colors flex flex-col items-center justify-center space-y-1 min-h-[86px] cursor-pointer"
           >
-            <Plus className="w-5 h-5 text-orange-500" strokeWidth={1.75} />
+            <Plus className="w-5 h-5 text-[#f54900]" strokeWidth={1.75} />
             <span className="text-xs font-semibold">+ Add country</span>
           </button>
         </div>
@@ -258,26 +258,26 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
       )}
 
       {/* System, Preferences & Simulation Settings */}
-      <div className="bg-white rounded-xl p-5 border border-stone-200/80 shadow-xs space-y-4">
+      <div className="nd-card space-y-4">
         <h4 className="text-sm font-semibold text-stone-900 font-display">App Preferences & Workspace</h4>
 
         <div className="space-y-2.5">
           {/* Landing Page Preview */}
           {onViewLanding && (
-            <div className="p-3 rounded-xl bg-stone-50 border border-stone-200/80 flex items-center justify-between hover:bg-orange-50/50 hover:border-orange-200 transition-colors">
+            <div className="p-3 rounded-xl bg-white/60 border border-stone-200/80 flex items-center justify-between hover:bg-[#fff3ed]/60 hover:border-[#f54900]/30 transition-colors">
               <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl bg-orange-100 text-orange-600 flex items-center justify-center font-semibold shrink-0">
+                <div className="w-9 h-9 rounded-xl bg-[#fff3ed] text-[#f54900] flex items-center justify-center font-semibold shrink-0">
                   <Globe className="w-4 h-4" strokeWidth={1.75} />
                 </div>
                 <div>
                   <h5 className="text-xs font-semibold text-stone-900">NomadOS Landing Page</h5>
-                  <p className="text-[11px] text-stone-500 font-normal">Preview marketing website & public showcases</p>
+                  <p className="text-[11px] text-stone-500 font-normal">Preview public showcase</p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={onViewLanding}
-                className="px-3 py-1.5 bg-white border border-stone-200/80 hover:border-orange-400 text-stone-700 hover:text-orange-600 rounded-xl text-xs font-semibold transition-colors shadow-xs cursor-pointer"
+                className="px-3 py-1.5 bg-white border border-stone-200/80 hover:border-[#f54900] text-stone-700 hover:text-[#c23900] rounded-xl text-xs font-semibold transition-colors shadow-xs cursor-pointer"
               >
                 View
               </button>
@@ -337,8 +337,8 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
 
       {/* Add Country Picker Modal */}
       {isAddCountryOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in">
-          <div className="w-full max-w-sm bg-white rounded-xl p-5 border border-stone-200 shadow-2xl space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-950/50 backdrop-blur-md animate-in fade-in">
+          <div className="nd-glass-modal w-full max-w-sm rounded-2xl p-5 space-y-4">
             <div className="flex items-center justify-between">
               <h4 className="text-sm font-semibold text-stone-900 font-display">Add Country Stamp</h4>
               <button
@@ -363,8 +363,8 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
                     }}
                     className={`w-full p-2.5 rounded-xl flex items-center justify-between text-xs font-medium transition-colors cursor-pointer ${
                       isVisited
-                        ? 'bg-stone-100 text-stone-400 cursor-default'
-                        : 'hover:bg-orange-50 text-stone-800 hover:text-orange-600'
+                        ? 'bg-stone-100/80 text-stone-400 cursor-default'
+                        : 'hover:bg-[#fff3ed] text-stone-800 hover:text-[#c23900]'
                     }`}
                   >
                     <div className="flex items-center gap-2">
@@ -376,7 +376,7 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
                         <Check className="w-3 h-3" strokeWidth={1.75} /> Visited
                       </span>
                     ) : (
-                      <Plus className="w-4 h-4 text-orange-500" strokeWidth={1.75} />
+                      <Plus className="w-4 h-4 text-[#f54900]" strokeWidth={1.75} />
                     )}
                   </button>
                 );
@@ -388,8 +388,8 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
 
       {/* Edit Profile Modal */}
       {isEditing && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in">
-          <div className="w-full max-w-md bg-white rounded-xl p-6 border border-stone-200 shadow-2xl space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-950/50 backdrop-blur-md animate-in fade-in">
+          <div className="nd-glass-modal w-full max-w-md rounded-2xl p-6 space-y-4">
             <div className="flex items-center justify-between">
               <h4 className="text-base font-semibold text-stone-900 font-display">Edit Profile</h4>
               <button
@@ -455,7 +455,7 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
                   required
                   value={editName}
                   onChange={(e) => setEditName(e.target.value)}
-                  className="w-full px-3 py-2 bg-stone-50 border border-stone-200/80 rounded-xl text-xs font-normal text-stone-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                  className="w-full px-3 py-2 bg-white/80 border border-stone-200/80 rounded-xl text-xs font-normal text-stone-900 focus:outline-none focus:ring-2 focus:ring-[#f54900]/30 focus:border-[#f54900]"
                 />
               </div>
 
@@ -468,7 +468,7 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
                   required
                   value={editTag}
                   onChange={(e) => setEditTag(e.target.value)}
-                  className="w-full px-3 py-2 bg-stone-50 border border-stone-200/80 rounded-xl text-xs font-normal text-stone-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                  className="w-full px-3 py-2 bg-white/80 border border-stone-200/80 rounded-xl text-xs font-normal text-stone-900 focus:outline-none focus:ring-2 focus:ring-[#f54900]/30 focus:border-[#f54900]"
                 />
               </div>
 
@@ -481,7 +481,7 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
                   value={editProfession}
                   onChange={(e) => setEditProfession(e.target.value)}
                   placeholder="e.g. Developer, Designer, Founder"
-                  className="w-full px-3 py-2 bg-stone-50 border border-stone-200/80 rounded-xl text-xs font-normal text-stone-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                  className="w-full px-3 py-2 bg-white/80 border border-stone-200/80 rounded-xl text-xs font-normal text-stone-900 focus:outline-none focus:ring-2 focus:ring-[#f54900]/30 focus:border-[#f54900]"
                 />
               </div>
 
@@ -494,14 +494,14 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
                   value={editBio}
                   onChange={(e) => setEditBio(e.target.value)}
                   placeholder="Tell nomads about your adventures..."
-                  className="w-full px-3 py-2 bg-stone-50 border border-stone-200/80 rounded-xl text-xs font-normal text-stone-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                  className="w-full px-3 py-2 bg-white/80 border border-stone-200/80 rounded-xl text-xs font-normal text-stone-900 focus:outline-none focus:ring-2 focus:ring-[#f54900]/30 focus:border-[#f54900]"
                 />
               </div>
 
               <div className="pt-2 flex gap-2">
                 <button
                   type="submit" disabled={saving}
-                  className="flex-1 py-2.5 bg-orange-500 hover:bg-orange-600 text-white font-semibold rounded-xl text-xs shadow-xs cursor-pointer transition-colors"
+                  className="flex-1 py-2.5 bg-[#f54900] hover:bg-[#d94000] text-white font-semibold rounded-xl text-xs shadow-xs cursor-pointer transition-colors"
                 >
                   Save Changes
                 </button>

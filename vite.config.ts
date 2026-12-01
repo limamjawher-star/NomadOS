@@ -17,7 +17,7 @@ export default defineConfig({
         name: 'NomadOS — Life Abroad',
         short_name: 'NomadOS',
         description: 'Organize travel, relocation, finances and important dates for life abroad.',
-        theme_color: '#ea580c',
+        theme_color: '#f54900',
         background_color: '#f7f7f5',
         display: 'standalone',
         orientation: 'any',

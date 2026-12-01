@@ -1,11 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
   <defs>
     <linearGradient id="nomadGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#ea580c" />
-      <stop offset="100%" stop-color="#f97316" />
+      <stop offset="0%" stop-color="#f54900" />
+      <stop offset="100%" stop-color="#ff5e1a" />
     </linearGradient>
     <filter id="shadow" x="-10%" y="-10%" width="120%" height="120%">
-      <feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#ea580c" flood-opacity="0.3"/>
+      <feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#d94000" flood-opacity="0.3"/>
     </filter>
   </defs>
   <!-- App Icon Rounded Squircle Background -->
@@ -32,5 +32,5 @@
   
   <!-- Needle Pivot Center -->
   <circle cx="256" cy="256" r="22" fill="#ffffff" />
-  <circle cx="256" cy="256" r="10" fill="#ea580c" />
+  <circle cx="256" cy="256" r="10" fill="#f54900" />
 </svg>

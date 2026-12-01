@@ -13,7 +13,8 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import {DestinationPhoto,communityLifestylePhoto} from '../explore/destinationPhotos';
+import { DestinationPhoto, communityLifestylePhoto } from '../explore/destinationPhotos';
+import { CountryFlag } from '../../components/ui/CountryFlag';
 import { ConfirmDialog } from '../../components/modals/ConfirmDialog';
 import type { NomadState } from '../../types';
 import { COUNTRY_OPTIONS, localToday } from '../../utils/compliance';
@@ -349,10 +350,10 @@ export function SocialTab({ state, ownerId, onSignIn }: Props) {
     <div id="social-view" className="max-w-5xl mx-auto space-y-5">
       <header className="nd-consumer-intro nd-community-intro">
         <div>
-          
-          <h1 className="nd-page-title mt-2">Community</h1>
+          <p className="nd-eyebrow">Connect</p>
+          <h1 className="nd-page-title mt-1">Community</h1>
           <p className="text-sm text-stone-600 mt-1">
-            Find people. Join meetups.
+            Meet people and join real local events.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -617,13 +618,25 @@ export function SocialTab({ state, ownerId, onSignIn }: Props) {
                 const isPast = ev.event_date < today;
                 return (
                   <article key={ev.id} className="nd-card nd-meetup-card flex flex-col justify-between gap-4">
-                    <div className="nd-meetup-art"><span className="nd-event-date" aria-hidden="true"><small>{new Intl.DateTimeFormat('en',{month:'short',timeZone:'UTC'}).format(new Date(ev.event_date+'T12:00:00Z'))}</small><strong>{ev.event_date.slice(-2)}</strong></span><div><span>{ev.category}</span><small className="block text-xs font-normal">{ev.city}, {countryNameFor(ev.country_code)}</small></div></div>
+                    <div className="nd-meetup-art">
+                      <span className="nd-event-date" aria-hidden="true">
+                        <small>{new Intl.DateTimeFormat('en', { month: 'short', timeZone: 'UTC' }).format(new Date(ev.event_date + 'T12:00:00Z'))}</small>
+                        <strong>{ev.event_date.slice(-2)}</strong>
+                      </span>
+                      <div className="min-w-0">
+                        <span className="block text-sm font-semibold">{ev.category}</span>
+                        <small className="flex items-center gap-1.5 text-xs font-normal text-stone-600 mt-0.5">
+                          <CountryFlag code={ev.country_code} name={countryNameFor(ev.country_code)} size="xs" />
+                          <span className="truncate">{ev.city}, {countryNameFor(ev.country_code)}</span>
+                        </small>
+                      </div>
+                    </div>
                     <div className="space-y-2">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="text-xs font-semibold uppercase tracking-wide text-orange-700">
+                        <span className="text-xs font-semibold uppercase tracking-wide text-[#c23900]">
                           {ev.category}
                         </span>
-                        <span className="text-xs text-stone-500">
+                        <span className="text-xs text-stone-500 tabular-nums">
                           {ev.status === 'cancelled'
                             ? 'Cancelled'
                             : isPast
@@ -635,11 +648,11 @@ export function SocialTab({ state, ownerId, onSignIn }: Props) {
                       </div>
                       <h3 className="font-semibold text-base text-stone-900 break-words">{ev.title}</h3>
                       <p className="text-xs text-stone-600 flex flex-wrap items-center gap-x-3 gap-y-1">
-                        <span className="inline-flex items-center gap-1">
-                          <CalendarDays size={14} /> {ev.event_date} · {ev.event_time}
+                        <span className="inline-flex items-center gap-1 tabular-nums">
+                          <CalendarDays size={14} className="text-[#f54900]" /> {ev.event_date} · {ev.event_time}
                         </span>
                         <span className="inline-flex items-center gap-1">
-                          <MapPin size={14} /> {ev.city}, {countryNameFor(ev.country_code)}
+                          <MapPin size={14} className="text-[#f54900]" /> {ev.city}, {countryNameFor(ev.country_code)}
                         </span>
                       </p>
                       <p className="text-xs text-stone-600">
@@ -754,8 +767,12 @@ export function SocialTab({ state, ownerId, onSignIn }: Props) {
                       </h3>
                     </div>
                     {(m.home_city || m.country_code) && (
-                      <p className="text-xs text-stone-600 flex items-center gap-1">
-                        <MapPin size={13} />
+                      <p className="text-xs text-stone-600 flex items-center gap-1.5">
+                        {m.country_code ? (
+                          <CountryFlag code={m.country_code} name={countryNameFor(m.country_code)} size="xs" />
+                        ) : (
+                          <MapPin size={13} className="text-[#f54900]" />
+                        )}
                         {[m.home_city, m.country_code ? countryNameFor(m.country_code) : ''].filter(Boolean).join(', ')}
                       </p>
                     )}

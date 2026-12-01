@@ -212,7 +212,7 @@ function Workspace() {
   };
 
   return (
-    <div className="min-h-screen bg-stone-50 text-stone-900 flex flex-col font-sans selection:bg-orange-500 selection:text-white">
+    <div className="min-h-screen bg-stone-50 text-stone-900 flex flex-col font-sans selection:bg-[#f54900] selection:text-white">
       <UpdateBanner/>
       {viewMode === 'landing' ? (
         <main className="flex-1 w-full">
@@ -229,7 +229,7 @@ function Workspace() {
           <a href="#workspace-content" className="nd-skip-link">Skip to workspace content</a>
           <TopHeader reminderCount={reminders.length} state={state as any} activeTab={activeTab} onNavigateTab={navigate} onOpenPricing={() => setIsPricingOpen(true)} />
           {authUser && <SyncStatus userId={authUser.id} />}
-          {!authUser && <div className="bg-orange-50 px-4 py-2 text-center text-xs text-stone-700">Guest preview · Changes are temporary. <button className="font-semibold underline" onClick={() => setIsAuthOpen(true)}>Sign in</button></div>}
+          {!authUser && <div className="bg-[#fff3ed]/90 border-b border-[#f54900]/15 px-4 py-2 text-center text-xs text-stone-700">Guest preview · Sign in to save across devices. <button type="button" className="font-semibold text-[#c23900] underline ml-1 cursor-pointer" onClick={() => setIsAuthOpen(true)}>Sign in</button></div>}
           <main id="workspace-content" tabIndex={-1} className="flex-1 w-full max-w-[1440px] mx-auto min-w-0 px-4 sm:px-7 xl:px-10 pt-6 sm:pt-8 pb-28 lg:pb-12">
             <WorkspaceSections activeTab={activeTab} onSelectTab={navigate}/>
             <PageBoundary key={activeTab}><Suspense fallback={<PageLoading/>}>
@@ -254,7 +254,7 @@ function Workspace() {
             {(visited.life||activeTab==='life')&&<div hidden={activeTab!=='life'}><PageBoundary><Suspense fallback={<PageLoading/>}><RelocationWorkspace ownerId={authUser?.id} onSignIn={()=>setIsAuthOpen(true)}/></Suspense></PageBoundary></div>}
             {(visited.alerts||activeTab==='alerts')&&<div hidden={activeTab!=='alerts'}><PageBoundary><Suspense fallback={<PageLoading/>}><NotificationCenter controller={reminderController} items={reminders} owner={authUser?.id} onNavigate={navigate}/></Suspense></PageBoundary></div>}
           </main>
-          <Navigation activeTab={activeTab} onSelectTab={navigate} />
+          <Navigation activeTab={activeTab} onSelectTab={navigate} reminderCount={reminders.length} />
         </div>
       )}
       
@@ -267,8 +267,8 @@ function Workspace() {
       <OfflineIndicator />
       
       {toastMessage && (
-        <div role="status" aria-live="polite" id="global-toast-notification" className="fixed top-16 left-1/2 -translate-x-1/2 z-50 bg-stone-900/95 text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-2xl flex items-center gap-2 animate-in fade-in slide-in-from-top-2 backdrop-blur-md border border-stone-700/50">
-          <span className="w-2 h-2 rounded-full bg-orange-500 animate-pulse" />
+        <div role="status" aria-live="polite" id="global-toast-notification" className="fixed top-16 left-1/2 -translate-x-1/2 z-50 bg-stone-900/95 text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-2xl flex items-center gap-2 animate-in fade-in slide-in-from-top-2 backdrop-blur-md border border-white/15">
+          <span className="w-2 h-2 rounded-full bg-[#f54900]" />
           <span>{toastMessage}</span>
         </div>
       )}
