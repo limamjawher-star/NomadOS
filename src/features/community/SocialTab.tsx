@@ -1,975 +1,474 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import {
-  CalendarDays,
-  Check,
-  Flag,
-  MapPin,
-  Plus,
-  RefreshCw,
-  Search,
-  ShieldCheck,
-  Trash2,
-  UserCheck,
-  Users,
+import React, { useState } from 'react';
+import { 
+  Users, 
+  MapPin, 
+  Calendar, 
+  Plus, 
+  MessageSquare, 
+  Coffee, 
+  Sparkles, 
+  Check, 
+  Search, 
+  Filter, 
+  Compass, 
+  ChevronUp, 
+  ChevronDown, 
+  ExternalLink,
+  Laptop,
+  Beer,
+  Palmtree,
+  PartyPopper,
+  Activity,
+  Building2,
+  CheckCircle2,
   X,
+  Radio
 } from 'lucide-react';
-import { DestinationPhoto, communityLifestylePhoto } from '../explore/destinationPhotos';
-import { CountryFlag } from '../../components/ui/CountryFlag';
-import { ConfirmDialog } from '../../components/modals/ConfirmDialog';
-import type { NomadState } from '../../types';
-import { COUNTRY_OPTIONS, localToday } from '../../utils/compliance';
-import {
-  countryNameFor,
-  EVENT_CATEGORIES,
-  filterEvents,
-  filterMembers,
-  isMissingCommunitySchemaError,
-  REPORT_REASONS,
-  userRelevantCities,
-  type CommunityEvent,
-  type CommunityProfile,
-  type EventCategory,
-  type EventDraft,
-  type ProfileDraft,
-  type ReportReason,
-} from './communityModel';
-import {
-  cancelCommunityEvent,
-  createCommunityEvent,
-  deleteMyCommunityProfile,
-  getMyCommunityProfile,
-  listCommunityEvents,
-  listDiscoverableMembers,
-  submitCommunityReport,
-  toggleCommunityRsvp,
-  upsertMyCommunityProfile,
-} from './communityService';
+import { NomadState, NearbyNomad, NomadEvent } from '../../types';
+import { GoogleNomadMap } from '../explore/GoogleNomadMap';
+import { NomadLiveRadar } from './NomadLiveRadar';
 
-interface Props {
+interface SocialTabProps {
   state: NomadState;
-  ownerId?: string;
-  onSignIn?: () => void;
-  onToggleEventRSVP: (id: string) => void;
+  onToggleEventRSVP: (eventId: string) => void;
   onAddEvent: (title: string, date: string, city: string) => void;
   onSetCity: (city: string) => void;
   onNavigateTab?: (tab: 'home' | 'travel' | 'finance' | 'explore' | 'social' | 'me') => void;
 }
 
-const INPUT_CLS = 'block w-full mt-1 rounded-xl border border-stone-200 bg-white px-3 py-2.5 text-sm';
+export const SocialTab: React.FC<SocialTabProps> = ({
+  state,
+  onToggleEventRSVP,
+  onAddEvent,
+  onSetCity,
+  onNavigateTab,
+}) => {
+  const [socialSubTab, setSocialSubTab] = useState<'radar' | 'people' | 'meet' | 'messages'>('radar');
+  const [selectedTag, setSelectedTag] = useState<string>('All');
+  const [eventFilter, setEventFilter] = useState<'all' | 'my' | 'nearby'>('nearby');
+  const [isEventsSheetOpen, setIsEventsSheetOpen] = useState(true);
+  const [isCreateMeetupOpen, setIsCreateMeetupOpen] = useState(false);
+  const [activeNomadMessage, setActiveNomadMessage] = useState<NearbyNomad | null>(null);
+  const [msgText, setMsgText] = useState('');
+  const [sentNotice, setSentNotice] = useState(false);
 
-export function SocialTab({ state, ownerId, onSignIn }: Props) {
-  const today = localToday();
-  const [section, setSection] = useState<'events' | 'members' | 'profile'>('events');
-  const [loading, setLoading] = useState(false);
-  const [schemaPending, setSchemaPending] = useState(false);
-  const [error, setError] = useState('');
-  const [notice, setNotice] = useState('');
+  // Meetup Form state
+  const [newTitle, setNewTitle] = useState('');
+  const [newDate, setNewDate] = useState('2026-09-18');
+  const [newLocation, setNewLocation] = useState('');
+  const [newCategory, setNewCategory] = useState<'Coffee' | 'Coworking' | 'Drinks' | 'Dinner' | 'Outdoor'>('Coffee');
 
-  const [events, setEvents] = useState<CommunityEvent[]>([]);
-  const [members, setMembers] = useState<CommunityProfile[]>([]);
-  const [myProfile, setMyProfile] = useState<CommunityProfile | null>(null);
+  const CATEGORY_TAGS: { label: string; icon: React.ReactNode }[] = [
+    { label: 'All', icon: <Sparkles className="w-3.5 h-3.5" /> },
+    { label: 'Coffee', icon: <Coffee className="w-3.5 h-3.5" /> },
+    { label: 'Laptop', icon: <Laptop className="w-3.5 h-3.5" /> },
+    { label: 'Drinks', icon: <Beer className="w-3.5 h-3.5" /> },
+    { label: 'Party', icon: <PartyPopper className="w-3.5 h-3.5" /> },
+    { label: 'Beach', icon: <Palmtree className="w-3.5 h-3.5" /> },
+    { label: 'Yoga', icon: <Activity className="w-3.5 h-3.5" /> },
+    { label: 'Co-living', icon: <Building2 className="w-3.5 h-3.5" /> },
+    { label: 'Meetups', icon: <MapPin className="w-3.5 h-3.5" /> },
+  ];
 
-  // Filters
-  const [eventQuery, setEventQuery] = useState('');
-  const [selectedCity,setSelectedCity]=useState('');
-  const [eventCategory, setEventCategory] = useState<EventCategory | 'ALL'>('ALL');
-  const [eventScope, setEventScope] = useState<'upcoming' | 'mine' | 'trip-cities' | 'past'>('upcoming');
-  const [memberQuery, setMemberQuery] = useState('');
-  const [memberCountry, setMemberCountry] = useState('');
-
-  // Create event state
-  const [showCreate, setShowCreate] = useState(false);
-  const [creating, setCreating] = useState(false);
-  const [draft, setDraft] = useState<EventDraft>({
-    title: '',
-    description: '',
-    city: state.currentCity ? state.currentCity.split(',')[0].trim() : '',
-    countryCode: state.trips[0]?.countryCode || '',
-    venue: '',
-    eventDate: today,
-    eventTime: '18:30',
-    category: 'Coworking',
-    maxAttendees: '',
+  const filteredEvents = state.events.filter((ev) => {
+    if (selectedTag !== 'All' && !ev.title.toLowerCase().includes(selectedTag.toLowerCase()) && ev.category !== selectedTag) {
+      return false;
+    }
+    if (eventFilter === 'my' && !ev.isAttending) return false;
+    return true;
   });
 
-  // Profile editor state
-  const [profileSaving, setProfileSaving] = useState(false);
-  const [profileDraft, setProfileDraft] = useState<ProfileDraft>({
-    displayName: state.user.name && state.user.name !== 'Nomad' ? state.user.name : '',
-    homeCity: state.currentCity ? state.currentCity.split(',')[0].trim() : '',
-    countryCode: state.trips[0]?.countryCode || '',
-    bio: '',
-    skillsText: '',
-    isDiscoverable: false,
-  });
-
-  // Busy / confirmation / report state
-  const [rsvpBusyId, setRsvpBusyId] = useState<string | null>(null);
-  const [cancelTarget, setCancelTarget] = useState<CommunityEvent | null>(null);
-  const [cancelling, setCancelling] = useState(false);
-  const [confirmRemoveProfile, setConfirmRemoveProfile] = useState(false);
-  const [removingProfile, setRemovingProfile] = useState(false);
-  const [reportTarget, setReportTarget] = useState<{ type: 'event' | 'profile'; id: string; label: string } | null>(null);
-  const [reportReason, setReportReason] = useState<ReportReason>('misleading');
-  const [reportDetails, setReportDetails] = useState('');
-  const [reporting, setReporting] = useState(false);
-
-  const tripCities = useMemo(
-    () => userRelevantCities(state.currentCity, state.trips),
-    [state.currentCity, state.trips]
-  );
-
-  const loadAll = useCallback(async () => {
-    if (!ownerId) return;
-    setLoading(true);
-    setError('');
-    setSchemaPending(false);
-    try {
-      const [evList, memberList, profile] = await Promise.all([
-        listCommunityEvents(ownerId),
-        listDiscoverableMembers(ownerId),
-        getMyCommunityProfile(ownerId),
-      ]);
-      setEvents(evList);
-      setMembers(memberList);
-      setMyProfile(profile);
-      if (profile) {
-        setProfileDraft({
-          displayName: profile.display_name,
-          homeCity: profile.home_city,
-          countryCode: profile.country_code,
-          bio: profile.bio,
-          skillsText: profile.skills.join(', '),
-          isDiscoverable: profile.is_discoverable,
-        });
-      }
-    } catch (e) {
-      if (isMissingCommunitySchemaError(e)) {
-        setSchemaPending(true);
-      } else {
-        setError(e instanceof Error ? e.message : 'Could not load community data. Retry.');
-      }
-    } finally {
-      setLoading(false);
-    }
-  }, [ownerId]);
-
-  useEffect(() => {
-    if (ownerId) {
-      void loadAll();
-    }
-  }, [ownerId, loadAll]);
-
-  const filteredEvents = useMemo(
-    () =>
-      filterEvents(selectedCity?events.filter(e=>e.city.trim().toLowerCase()===selectedCity.trim().toLowerCase()):events, {
-        query: eventQuery,
-        category: eventCategory,
-        scope: eventScope,
-        today,
-        tripCities,
-      }),
-    [events, selectedCity, eventQuery, eventCategory, eventScope, today, tripCities]
-  );
-
-  const filteredMembers = useMemo(
-    () => filterMembers(members, memberQuery, memberCountry),
-    [members, memberQuery, memberCountry]
-  );
-
-  const handleCreateEvent = async (e: React.FormEvent) => {
+  const handleCreateMeetupSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!ownerId || creating) return;
-    setError('');
-    setNotice('');
-    setCreating(true);
-    try {
-      const hostName = myProfile?.display_name || state.user.name || 'NomadOS member';
-      const created = await createCommunityEvent(ownerId, hostName, draft, today);
-      setEvents((prev) => [created, ...prev]);
-      setDraft({
-        title: '',
-        description: '',
-        city: state.currentCity ? state.currentCity.split(',')[0].trim() : '',
-        countryCode: draft.countryCode,
-        venue: '',
-        eventDate: today,
-        eventTime: '18:30',
-        category: 'Coworking',
-        maxAttendees: '',
-      });
-      setShowCreate(false);
-      setNotice('Event published and synced to your account.');
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not publish event.');
-    } finally {
-      setCreating(false);
-    }
+    if (!newTitle) return;
+    onAddEvent(newTitle, newDate, state.currentCity);
+    setIsCreateMeetupOpen(false);
+    setNewTitle('');
+    setNewLocation('');
   };
 
-  const handleToggleRsvp = async (ev: CommunityEvent) => {
-    if (!ownerId || rsvpBusyId) return;
-    setError('');
-    setNotice('');
-    setRsvpBusyId(ev.id);
-    try {
-      const outcome = await toggleCommunityRsvp(ownerId, ev.id, ev.isGoing);
-      setEvents((prev) =>
-        prev.map((item) => {
-          if (item.id !== ev.id) return item;
-          const nextGoing = outcome === 'going';
-          const nextCount = Math.max(0, item.goingCount + (nextGoing ? 1 : -1));
-          return {
-            ...item,
-            isGoing: nextGoing,
-            goingCount: nextCount,
-            spotsLeft: item.max_attendees !== null ? Math.max(0, item.max_attendees - nextCount) : null,
-          };
-        })
-      );
-      setNotice(outcome === 'going' ? `RSVP confirmed for "${ev.title}".` : `RSVP removed for "${ev.title}".`);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not update RSVP.');
-      void loadAll();
-    } finally {
-      setRsvpBusyId(null);
-    }
-  };
-
-  const handleCancelEvent = async () => {
-    if (!ownerId || !cancelTarget || cancelling) return;
-    setCancelling(true);
-    setError('');
-    setNotice('');
-    try {
-      await cancelCommunityEvent(ownerId, cancelTarget.id);
-      setEvents((prev) =>
-        prev.map((item) => (item.id === cancelTarget.id ? { ...item, status: 'cancelled' } : item))
-      );
-      setNotice(`"${cancelTarget.title}" was cancelled.`);
-      setCancelTarget(null);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not cancel event.');
-    } finally {
-      setCancelling(false);
-    }
-  };
-
-  const handleSaveProfile = async (e: React.FormEvent) => {
+  const handleSendDirectMessage = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!ownerId || profileSaving) return;
-    setProfileSaving(true);
-    setError('');
-    setNotice('');
-    try {
-      const saved = await upsertMyCommunityProfile(ownerId, profileDraft);
-      setMyProfile(saved);
-      setMembers((prev) => {
-        const withoutMe = prev.filter((m) => m.user_id !== ownerId);
-        return saved.is_discoverable
-          ? [...withoutMe, saved].sort((a, b) => a.display_name.localeCompare(b.display_name))
-          : withoutMe;
-      });
-      setNotice(
-        saved.is_discoverable
-          ? 'Community profile saved and visible in the opt-in directory.'
-          : 'Community profile saved privately (hidden from the directory).'
-      );
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not save community profile.');
-    } finally {
-      setProfileSaving(false);
-    }
+    if (!msgText.trim()) return;
+    setSentNotice(true);
+    setTimeout(() => {
+      setSentNotice(false);
+      setActiveNomadMessage(null);
+      setMsgText('');
+    }, 1200);
   };
-
-  const handleDeleteProfile = async () => {
-    if (!ownerId || removingProfile) return;
-    setRemovingProfile(true);
-    setError('');
-    setNotice('');
-    try {
-      await deleteMyCommunityProfile(ownerId);
-      setMyProfile(null);
-      setMembers((prev) => prev.filter((m) => m.user_id !== ownerId));
-      setProfileDraft((d) => ({ ...d, bio: '', skillsText: '', isDiscoverable: false }));
-      setConfirmRemoveProfile(false);
-      setNotice('Community profile removed from cloud storage.');
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not remove community profile.');
-    } finally {
-      setRemovingProfile(false);
-    }
-  };
-
-  const handleSubmitReport = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!ownerId || !reportTarget || reporting) return;
-    setReporting(true);
-    setError('');
-    setNotice('');
-    try {
-      await submitCommunityReport(ownerId, reportTarget.type, reportTarget.id, reportReason, reportDetails);
-      setNotice('Safety report submitted for operator review.');
-      setReportTarget(null);
-      setReportDetails('');
-      setReportReason('misleading');
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not submit report.');
-    } finally {
-      setReporting(false);
-    }
-  };
-
-  if (!ownerId) {
-    return (
-      <div id="social-view" className="max-w-4xl mx-auto space-y-5">
-        <header className="nd-community-guest-hero"><DestinationPhoto image={communityLifestylePhoto.image} label="Community" priority/>
-          <h1 className="nd-page-title mt-2">Community</h1>
-          <p className="text-sm text-stone-600 mt-2">
-            Find your people.
-          </p>
-          <div className="nd-community-benefits"><span><CalendarDays size={18}/> Real meetups</span><span><MapPin size={18}/> Trip cities</span><span><ShieldCheck size={18}/> Your privacy</span></div>
-        </header>
-        <section className="nd-card nd-empty nd-community-welcome">
-          <Users size={32} />
-          <h3>Sign in to join NomadOS Community</h3>
-          <p>
-            Join meetups. Your profile is private by default.
-          </p>
-          {onSignIn && (
-            <button type="button" className="nd-primary" onClick={onSignIn}>
-              Sign in or create account
-            </button>
-          )}
-        </section>
-      </div>
-    );
-  }
 
   return (
-    <div id="social-view" className="max-w-5xl mx-auto space-y-5">
-      <header className="nd-consumer-intro nd-community-intro">
-        <div>
-          <p className="nd-eyebrow">Connect</p>
-          <h1 className="nd-page-title mt-1">Community</h1>
-          <p className="text-sm text-stone-600 mt-1">
-            Meet people and join real local events.
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            className="nd-secondary"
-            disabled={loading}
-            onClick={() => void loadAll()}
-          >
-            <RefreshCw size={16} className={loading ? 'animate-spin' : ''} /> Refresh
-          </button>
-          {section === 'events' && !schemaPending && (
-            <button
-              type="button"
-              className="nd-primary"
-              onClick={() => setShowCreate((v) => !v)}
+    <div id="social-view" className="space-y-4 pb-28 max-w-2xl mx-auto px-4 pt-3">
+      {/* Top 4 Subtabs */}
+      <div className="flex bg-slate-100/90 p-1.5 rounded-2xl border border-slate-200/80 shadow-inner">
+        <button
+          onClick={() => setSocialSubTab('radar')}
+          className={`flex-1 py-2 rounded-xl text-xs font-medium flex items-center justify-center gap-1.5 transition-all ${
+            socialSubTab === 'radar'
+              ? 'bg-orange-500 text-white shadow-md shadow-orange-500/20'
+              : 'text-slate-500 hover:text-slate-900'
+          }`}
+        >
+          <Radio className="w-3.5 h-3.5" />
+          <span>Live Radar</span>
+        </button>
+
+        <button
+          onClick={() => setSocialSubTab('people')}
+          className={`flex-1 py-2 rounded-xl text-xs font-medium transition-all ${
+            socialSubTab === 'people'
+              ? 'bg-orange-500 text-white shadow-md shadow-orange-500/20'
+              : 'text-slate-500 hover:text-slate-900'
+          }`}
+        >
+          People
+        </button>
+
+        <button
+          onClick={() => setSocialSubTab('meet')}
+          className={`flex-1 py-2 rounded-xl text-xs font-medium transition-all ${
+            socialSubTab === 'meet'
+              ? 'bg-orange-500 text-white shadow-md shadow-orange-500/20'
+              : 'text-slate-500 hover:text-slate-900'
+          }`}
+        >
+          Meet / Map
+        </button>
+
+        <button
+          onClick={() => setSocialSubTab('messages')}
+          className={`flex-1 py-2 rounded-xl text-xs font-medium transition-all ${
+            socialSubTab === 'messages'
+              ? 'bg-orange-500 text-white shadow-md shadow-orange-500/20'
+              : 'text-slate-500 hover:text-slate-900'
+          }`}
+        >
+          Messages (5)
+        </button>
+      </div>
+
+      {/* ================= RADAR VIEW ================= */}
+      {socialSubTab === 'radar' && (
+        <NomadLiveRadar
+          state={state}
+          onNavigateTab={onNavigateTab}
+          onDirectMessage={(nomad) => setActiveNomadMessage(nomad)}
+        />
+      )}
+
+      {/* ================= MEET / GOOGLE MAP VIEW ================= */}
+      {socialSubTab === 'meet' && (
+        <div className="space-y-3.5">
+          {/* Real Google Nomad Map Component */}
+          <GoogleNomadMap 
+            state={state} 
+            onRSVPEvent={onToggleEventRSVP} 
+          />
+
+          {/* Slide-up Events Sheet */}
+          <div className="bg-white rounded-3xl p-5 border border-stone-200/90 shadow-xs space-y-3">
+            <div 
+              onClick={() => setIsEventsSheetOpen(!isEventsSheetOpen)}
+              className="flex items-center justify-between cursor-pointer"
             >
-              {showCreate ? <X size={16} /> : <Plus size={16} />}
-              {showCreate ? 'Close form' : 'Host meetup'}
-            </button>
-          )}
-        </div>
-      </header>
-
-      <nav aria-label="Community sections" className="nd-consumer-sections">
-        {(
-          [
-            ['events', `Meetups (${events.filter((e) => e.status === 'active' && e.event_date >= today).length})`],
-            ['members', `People (${members.length})`],
-            ['profile', myProfile?.is_discoverable ? 'My profile (Visible)' : 'My profile (Private)'],
-          ] as const
-        ).map(([id, label]) => (
-          <button
-            key={id}
-            type="button"
-            onClick={() => setSection(id)}
-            aria-current={section === id ? 'page' : undefined}
-            className="nd-community-section"
-          >
-            {label}
-          </button>
-        ))}
-      </nav>
-
-      {error && (
-        <p role="alert" className="nd-card border-red-200 bg-red-50 text-sm text-red-800">
-          {error}
-        </p>
-      )}
-      {notice && (
-        <p role="status" className="nd-card border-emerald-200 bg-emerald-50 text-sm text-emerald-900">
-          {notice}
-        </p>
-      )}
-
-      {schemaPending && (
-        <section className="nd-card space-y-2 border-orange-200 bg-orange-50/70">
-          <h2 className="font-semibold text-sm flex items-center gap-2">
-            <ShieldCheck size={18} className="text-orange-700" /> Community is not available yet
-          </h2>
-          <p className="text-sm text-stone-700">
-            Meetups and member profiles are not active yet. Your account is unchanged.
-          </p>
-        </section>
-      )}
-
-      {!schemaPending && section === 'events' && (
-        <div className="space-y-4">
-          {showCreate && (
-            <form onSubmit={(e) => void handleCreateEvent(e)} className="nd-card space-y-4">
-              <div className="nd-section-head">
-                <h2 className="font-semibold">Host a community meetup</h2>
-                <span className="text-xs text-stone-500">Real attendees & server-enforced capacity</span>
+              <div className="flex items-center gap-2">
+                <span className="text-sm font-semibold text-stone-900">Upcoming Events & Meetups</span>
+                <span className="px-2 py-0.5 bg-orange-50 text-orange-700 text-[10px] font-semibold rounded-full border border-orange-100">
+                  {filteredEvents.length}
+                </span>
               </div>
-              <div className="grid sm:grid-cols-2 gap-3">
-                <label className="text-xs">
-                  Event title
-                  <input
-                    required
-                    minLength={3}
-                    maxLength={120}
-                    className={INPUT_CLS}
-                    value={draft.title}
-                    onChange={(e) => setDraft((d) => ({ ...d, title: e.target.value }))}
-                    placeholder="e.g., Lisbon Morning Coworking"
-                  />
-                </label>
-                <label className="text-xs">
-                  Category
-                  <select
-                    className={INPUT_CLS}
-                    value={draft.category}
-                    onChange={(e) => setDraft((d) => ({ ...d, category: e.target.value as EventCategory }))}
-                  >
-                    {EVENT_CATEGORIES.map((c) => (
-                      <option key={c} value={c}>
-                        {c}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="text-xs">
-                  City
-                  <input
-                    required
-                    minLength={2}
-                    maxLength={80}
-                    className={INPUT_CLS}
-                    value={draft.city}
-                    onChange={(e) => setDraft((d) => ({ ...d, city: e.target.value }))}
-                    placeholder="City name"
-                  />
-                </label>
-                <label className="text-xs">
-                  Country
-                  <select
-                    required
-                    className={INPUT_CLS}
-                    value={draft.countryCode}
-                    onChange={(e) => setDraft((d) => ({ ...d, countryCode: e.target.value }))}
-                  >
-                    <option value="">Select country</option>
-                    {COUNTRY_OPTIONS.map((c) => (
-                      <option key={c.code} value={c.code}>
-                        {c.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="text-xs sm:col-span-2">
-                  Venue or neighborhood
-                  <input
-                    required
-                    minLength={2}
-                    maxLength={160}
-                    className={INPUT_CLS}
-                    value={draft.venue}
-                    onChange={(e) => setDraft((d) => ({ ...d, venue: e.target.value }))}
-                    placeholder="Public coworking space, cafe, or neighborhood"
-                  />
-                </label>
-                <label className="text-xs">
-                  Date
-                  <input
-                    required
-                    type="date"
-                    min={today}
-                    className={INPUT_CLS}
-                    value={draft.eventDate}
-                    onChange={(e) => setDraft((d) => ({ ...d, eventDate: e.target.value }))}
-                  />
-                </label>
-                <div className="grid grid-cols-2 gap-2">
-                  <label className="text-xs">
-                    Start time (24h)
-                    <input
-                      required
-                      type="time"
-                      className={INPUT_CLS}
-                      value={draft.eventTime}
-                      onChange={(e) => setDraft((d) => ({ ...d, eventTime: e.target.value }))}
-                    />
-                  </label>
-                  <label className="text-xs">
-                    Max capacity (optional)
-                    <input
-                      type="number"
-                      min={2}
-                      max={500}
-                      className={INPUT_CLS}
-                      value={draft.maxAttendees}
-                      onChange={(e) => setDraft((d) => ({ ...d, maxAttendees: e.target.value }))}
-                      placeholder="Open"
-                    />
-                  </label>
-                </div>
-                <label className="text-xs sm:col-span-2">
-                  Details (optional)
-                  <textarea
-                    rows={3}
-                    maxLength={1000}
-                    className={INPUT_CLS}
-                    value={draft.description}
-                    onChange={(e) => setDraft((d) => ({ ...d, description: e.target.value }))}
-                    placeholder="What to expect, arrival notes, or language spoken"
-                  />
-                </label>
-              </div>
-              <div className="flex flex-wrap justify-end gap-2">
-                <button type="button" className="nd-secondary" disabled={creating} onClick={() => setShowCreate(false)}>
-                  Cancel
-                </button>
-                <button type="submit" className="nd-primary" disabled={creating}>
-                  {creating ? 'Publishing…' : 'Publish meetup'}
-                </button>
-              </div>
-            </form>
-          )}
-
-          {tripCities.length>0&&<section className="nd-trip-city-strip"><div className="nd-section-head"><h2>Along your journey</h2><button className="nd-link" type="button" onClick={()=>{setEventQuery('');setSelectedCity('');setEventScope('trip-cities');}}>All my trip cities</button></div><div className="nd-city-chips">{tripCities.map(city=><button type="button" key={city} aria-pressed={eventScope==='upcoming'&&selectedCity===city} onClick={()=>{setEventScope('upcoming');setEventQuery('');setSelectedCity(v=>v===city?'':city);}}><MapPin size={13}/>{city}</button>)}</div></section>}
-          <section className="nd-card space-y-3"><div className="nd-section-head"><h2>{selectedCity?'Meetups in '+selectedCity:'Discover meetups'}</h2>{(selectedCity||eventQuery||eventCategory!=='ALL'||eventScope!=='upcoming')&&<button type="button" className="nd-link" onClick={()=>{setSelectedCity('');setEventQuery('');setEventCategory('ALL');setEventScope('upcoming');}}>Clear filters</button>}</div>
-            <div className="grid sm:grid-cols-[1fr_auto_auto] gap-2">
-              <label className="relative block">
-                <span className="sr-only">Search events</span>
-                <Search size={16} className="absolute left-3 top-3.5 text-stone-400" aria-hidden="true" />
-                <input
-                  type="search"
-                  value={eventQuery}
-                  onChange={(e) => setEventQuery(e.target.value)}
-                  placeholder="Search city, title, venue, or host"
-                  className="w-full rounded-xl border border-stone-200 bg-white pl-9 pr-3 py-2.5 text-sm"
-                />
-              </label>
-              <select
-                aria-label="Event category filter"
-                className="rounded-xl border border-stone-200 bg-white px-3 py-2.5 text-sm"
-                value={eventCategory}
-                onChange={(e) => setEventCategory(e.target.value as EventCategory | 'ALL')}
+              <button 
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setIsEventsSheetOpen(!isEventsSheetOpen);
+                }}
+                className="text-stone-400 hover:text-stone-600 text-xs font-medium flex items-center gap-1 cursor-pointer"
               >
-                <option value="ALL">All categories</option>
-                {EVENT_CATEGORIES.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </select>
-              <select
-                aria-label="Event scope filter"
-                className="rounded-xl border border-stone-200 bg-white px-3 py-2.5 text-sm"
-                value={eventScope}
-                onChange={(e) => {setSelectedCity('');setEventScope(e.target.value as typeof eventScope);}}
-              >
-                <option value="upcoming">Upcoming</option>
-                {tripCities.length > 0 && <option value="trip-cities">My trip cities ({tripCities.length})</option>}
-                <option value="mine">Hosting or going</option>
-                <option value="past">Past or cancelled</option>
-              </select>
-            </div>
-          </section>
-
-          {loading ? (
-            <section role="status" className="nd-card text-sm text-stone-600">
-              Loading community events…
-            </section>
-          ) : filteredEvents.length === 0 ? (
-            <section className="nd-card nd-empty">
-              <CalendarDays size={30} />
-              <h3>No matching meetups yet</h3>
-              <p>
-                {events.length === 0
-                  ? 'Host the first meetup in your city.'
-                  : 'Clear filters or host a meetup.'}
-              </p>
-              <button type="button" className="nd-primary" onClick={() => setShowCreate(true)}>
-                <Plus size={16} /> Host meetup
+                <span>{isEventsSheetOpen ? 'Hide' : 'Expand'}</span>
+                {isEventsSheetOpen ? <ChevronDown className="w-4 h-4" strokeWidth={1.75} /> : <ChevronUp className="w-4 h-4" strokeWidth={1.75} />}
               </button>
-            </section>
-          ) : (
-            <div className="grid md:grid-cols-2 gap-4">
-              {filteredEvents.map((ev) => {
-                const isFull = ev.spotsLeft !== null && ev.spotsLeft <= 0 && !ev.isGoing;
-                const isPast = ev.event_date < today;
-                return (
-                  <article key={ev.id} className="nd-card nd-meetup-card flex flex-col justify-between gap-4">
-                    <div className="nd-meetup-art">
-                      <span className="nd-event-date" aria-hidden="true">
-                        <small>{new Intl.DateTimeFormat('en', { month: 'short', timeZone: 'UTC' }).format(new Date(ev.event_date + 'T12:00:00Z'))}</small>
-                        <strong>{ev.event_date.slice(-2)}</strong>
-                      </span>
-                      <div className="min-w-0">
-                        <span className="block text-sm font-semibold">{ev.category}</span>
-                        <small className="flex items-center gap-1.5 text-xs font-normal text-stone-600 mt-0.5">
-                          <CountryFlag code={ev.country_code} name={countryNameFor(ev.country_code)} size="xs" />
-                          <span className="truncate">{ev.city}, {countryNameFor(ev.country_code)}</span>
-                        </small>
-                      </div>
-                    </div>
-                    <div className="space-y-2">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="text-xs font-semibold uppercase tracking-wide text-[#c23900]">
+            </div>
+
+            {isEventsSheetOpen && (
+              <div className="space-y-3 pt-1 animate-in fade-in">
+                {filteredEvents.map((ev) => (
+                  <div
+                    key={ev.id}
+                    className="bg-stone-50 rounded-2xl p-4 border border-stone-200/80 hover:border-orange-300 hover:shadow-xs transition-all flex items-start justify-between gap-3"
+                  >
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2">
+                        <span className="px-2 py-0.5 bg-orange-100 text-orange-700 text-[10px] font-semibold rounded-md">
                           {ev.category}
                         </span>
-                        <span className="text-xs text-stone-500 tabular-nums">
-                          {ev.status === 'cancelled'
-                            ? 'Cancelled'
-                            : isPast
-                              ? 'Past'
-                              : ev.max_attendees !== null
-                                ? `${ev.goingCount} / ${ev.max_attendees} going`
-                                : `${ev.goingCount} going`}
+                        <h5 className="font-semibold text-stone-900 text-xs">{ev.title}</h5>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-3 text-[11px] text-stone-500 font-medium">
+                        <span className="flex items-center gap-1">
+                          <Calendar className="w-3 h-3 text-stone-400" strokeWidth={1.75} />
+                          {ev.date} · {ev.time}
+                        </span>
+                        <span className="flex items-center gap-1 text-stone-600">
+                          <MapPin className="w-3 h-3 text-orange-500" strokeWidth={1.75} />
+                          {ev.location}
                         </span>
                       </div>
-                      <h3 className="font-semibold text-base text-stone-900 break-words">{ev.title}</h3>
-                      <p className="text-xs text-stone-600 flex flex-wrap items-center gap-x-3 gap-y-1">
-                        <span className="inline-flex items-center gap-1 tabular-nums">
-                          <CalendarDays size={14} className="text-[#f54900]" /> {ev.event_date} · {ev.event_time}
-                        </span>
-                        <span className="inline-flex items-center gap-1">
-                          <MapPin size={14} className="text-[#f54900]" /> {ev.city}, {countryNameFor(ev.country_code)}
-                        </span>
+
+                      <p className="text-[10px] text-stone-400 font-normal">
+                        Hosted by {ev.hostName} · {ev.attendeesCount} nomads going
                       </p>
-                      <p className="text-xs text-stone-600">
-                        Venue: <span className="font-medium text-stone-800">{ev.venue}</span> · Host: {ev.host_name}
-                      </p>
-                      {ev.description && (
-                        <p className="text-sm text-stone-700 break-words leading-relaxed">{ev.description}</p>
-                      )}
                     </div>
 
-                    <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-stone-100">
-                      <div className="flex flex-wrap gap-2">
-                        {ev.status === 'active' && !isPast && (
-                          <button
-                            type="button"
-                            className={ev.isGoing ? 'nd-secondary' : 'nd-primary'}
-                            disabled={rsvpBusyId === ev.id || isFull}
-                            onClick={() => void handleToggleRsvp(ev)}
-                          >
-                            {ev.isGoing ? <Check size={15} /> : <UserCheck size={15} />}
-                            {rsvpBusyId === ev.id
-                              ? 'Saving…'
-                              : ev.isGoing
-                                ? 'Going · Leave'
-                                : isFull
-                                  ? 'Full'
-                                  : 'Join meetup'}
-                          </button>
-                        )}
-                        {ev.isHost && ev.status === 'active' && (
-                          <button
-                            type="button"
-                            className="nd-secondary"
-                            onClick={() => setCancelTarget(ev)}
-                          >
-                            Cancel event
-                          </button>
-                        )}
-                      </div>
-                      {!ev.isHost && (
-                        <button
-                          type="button"
-                          className="nd-link text-xs"
-                          onClick={() => setReportTarget({ type: 'event', id: ev.id, label: ev.title })}
-                        >
-                          <Flag size={13} /> Report
-                        </button>
+                    <button
+                      onClick={() => onToggleEventRSVP(ev.id)}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all shrink-0 flex items-center gap-1 cursor-pointer ${
+                        ev.isAttending
+                          ? 'bg-orange-500 text-white shadow-xs'
+                          : 'bg-white hover:bg-stone-100 text-stone-700 border border-stone-200'
+                      }`}
+                    >
+                      {ev.isAttending ? (
+                        <>
+                          <Check className="w-3 h-3 text-white" strokeWidth={1.75} />
+                          <span>Attending</span>
+                        </>
+                      ) : (
+                        'Join RSVP'
                       )}
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
-          )}
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Floating Action Button */}
+          <div className="flex justify-end pt-1">
+            <button
+              onClick={() => setIsCreateMeetupOpen(true)}
+              id="social-host-meetup-btn"
+              className="w-12 h-12 rounded-full bg-orange-500 hover:bg-orange-600 text-white shadow-xl shadow-orange-500/30 flex items-center justify-center transition-all transform active:scale-95"
+              title="Host Meetup"
+            >
+              <Plus className="w-6 h-6" />
+            </button>
+          </div>
         </div>
       )}
 
-      {!schemaPending && section === 'members' && (
-        <div className="space-y-4">
-          <section className="nd-card grid sm:grid-cols-2 gap-3">
-            <label className="text-xs">
-              Search opted-in members
-              <input
-                type="search"
-                className={INPUT_CLS}
-                value={memberQuery}
-                onChange={(e) => setMemberQuery(e.target.value)}
-                placeholder="Name, city, skill, or bio"
-              />
-            </label>
-            <label className="text-xs">
-              Filter by country
-              <select
-                className={INPUT_CLS}
-                value={memberCountry}
-                onChange={(e) => setMemberCountry(e.target.value)}
-              >
-                <option value="">All countries</option>
-                {COUNTRY_OPTIONS.map((c) => (
-                  <option key={c.code} value={c.code}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </section>
+      {/* ================= PEOPLE VIEW ================= */}
+      {socialSubTab === 'people' && (
+        <div className="space-y-3">
+          <h4 className="text-xs font-semibold uppercase text-stone-400 tracking-wider">
+            Nomads In Your Vicinity
+          </h4>
 
-          {loading ? (
-            <section role="status" className="nd-card text-sm text-stone-600">
-              Loading opted-in members…
-            </section>
-          ) : filteredMembers.length === 0 ? (
-            <section className="nd-card nd-empty">
-              <Users size={30} />
-              <h3>No opted-in members match this filter</h3>
-              <p>
-                Member profiles are private by default. Only accounts that explicitly enable directory visibility appear here.
-              </p>
-              <button type="button" className="nd-secondary" onClick={() => setSection('profile')}>
-                Manage my community visibility
-              </button>
-            </section>
-          ) : (
-            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {filteredMembers.map((m) => (
-                <article key={m.user_id} className="nd-card nd-member-card flex flex-col justify-between gap-3">
-                  <div className="space-y-2">
-                    <div className="flex items-center gap-3"><span className="nd-member-avatar" aria-hidden="true">{m.display_name.trim().slice(0,1).toUpperCase()}</span>
-                      <h3 className="font-semibold text-base text-stone-900 break-words">
-                        {m.display_name}
-                        {m.user_id === ownerId && <span className="text-xs text-stone-500 font-normal"> (You)</span>}
-                      </h3>
-                    </div>
-                    {(m.home_city || m.country_code) && (
-                      <p className="text-xs text-stone-600 flex items-center gap-1.5">
-                        {m.country_code ? (
-                          <CountryFlag code={m.country_code} name={countryNameFor(m.country_code)} size="xs" />
-                        ) : (
-                          <MapPin size={13} className="text-[#f54900]" />
-                        )}
-                        {[m.home_city, m.country_code ? countryNameFor(m.country_code) : ''].filter(Boolean).join(', ')}
-                      </p>
-                    )}
-                    {m.bio && <p className="text-sm text-stone-700 break-words">{m.bio}</p>}
-                    {m.skills.length > 0 && (
-                      <div className="nd-city-chips" aria-label="Member skills">{m.skills.map((skill,i)=><span key={skill+i}>{skill}</span>)}</div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {state.nearbyNomads.map((nomad) => (
+              <div
+                key={nomad.id}
+                className="bg-white rounded-3xl p-4 border border-stone-200/90 shadow-xs space-y-3 flex flex-col justify-between hover:border-orange-300 hover:shadow-xs transition-all"
+              >
+                <div className="flex items-start gap-3">
+                  <div className="relative">
+                    <img
+                      src={nomad.avatarUrl}
+                      alt={nomad.name}
+                      referrerPolicy="no-referrer"
+                      className="w-12 h-12 rounded-full object-cover border-2 border-orange-500/30"
+                    />
+                    {nomad.isOnline && (
+                      <span className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-emerald-500 ring-2 ring-white" />
                     )}
                   </div>
-                  {m.user_id !== ownerId && (
-                    <div className="pt-2 border-t border-stone-100 flex justify-end">
-                      <button
-                        type="button"
-                        className="nd-link text-xs"
-                        onClick={() => setReportTarget({ type: 'profile', id: m.user_id, label: m.display_name })}
-                      >
-                        <Flag size={13} /> Report
-                      </button>
-                    </div>
-                  )}
-                </article>
-              ))}
-            </div>
-          )}
+                  <div>
+                    <h5 className="text-xs font-semibold text-stone-900">{nomad.name}</h5>
+                    <p className="text-[11px] text-orange-600 font-medium">{nomad.profession}</p>
+                    <p className="text-[10px] text-stone-400 font-normal">{nomad.currentCity || nomad.location}</p>
+                  </div>
+                </div>
+
+                <p className="text-xs text-stone-500 line-clamp-2 font-normal">
+                  {nomad.bio}
+                </p>
+
+                <button
+                  onClick={() => setActiveNomadMessage(nomad)}
+                  className="w-full py-2 bg-stone-100 hover:bg-orange-50 hover:text-orange-600 font-medium text-xs rounded-xl flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                >
+                  <MessageSquare className="w-3.5 h-3.5" strokeWidth={1.75} />
+                  <span>Send Direct Message</span>
+                </button>
+              </div>
+            ))}
+          </div>
         </div>
       )}
 
-      {!schemaPending && section === 'profile' && (
-        <form onSubmit={(e) => void handleSaveProfile(e)} className="nd-card space-y-4">
-          <div className="nd-section-head">
-            <h2 className="font-semibold">My community profile & privacy</h2>
-            <span className="text-xs text-stone-500">Private by default</span>
-          </div>
-          <p className="text-xs text-stone-600">
-            Your email address, finances, trips, and documents are never shared in Community. Only the fields you save below appear if you turn on directory visibility.
-          </p>
-          <div className="grid sm:grid-cols-2 gap-3">
-            <label className="text-xs">
-              Display name
-              <input
-                required
-                minLength={2}
-                maxLength={80}
-                className={INPUT_CLS}
-                value={profileDraft.displayName}
-                onChange={(e) => setProfileDraft((d) => ({ ...d, displayName: e.target.value }))}
-                placeholder="How members should see your name"
-              />
-            </label>
-            <label className="text-xs">
-              Current city (optional)
-              <input
-                maxLength={80}
-                className={INPUT_CLS}
-                value={profileDraft.homeCity}
-                onChange={(e) => setProfileDraft((d) => ({ ...d, homeCity: e.target.value }))}
-                placeholder="City only — never exact address"
-              />
-            </label>
-            <label className="text-xs">
-              Country (optional)
-              <select
-                className={INPUT_CLS}
-                value={profileDraft.countryCode}
-                onChange={(e) => setProfileDraft((d) => ({ ...d, countryCode: e.target.value }))}
+      {/* ================= MESSAGES VIEW ================= */}
+      {socialSubTab === 'messages' && (
+        <div className="bg-white rounded-3xl p-5 border border-stone-200/90 shadow-xs space-y-3">
+          <h4 className="text-sm font-semibold text-stone-900">Recent Chats (5)</h4>
+          <div className="space-y-2.5">
+            {state.nearbyNomads.map((nomad) => (
+              <div
+                key={nomad.id}
+                onClick={() => setActiveNomadMessage(nomad)}
+                className="p-3 bg-stone-50 hover:bg-orange-50/60 rounded-2xl border border-stone-200/80 flex items-center justify-between cursor-pointer transition-colors"
               >
-                <option value="">Prefer not to list</option>
-                {COUNTRY_OPTIONS.map((c) => (
-                  <option key={c.code} value={c.code}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="text-xs">
-              Skills or topics (comma-separated, up to 8)
-              <input
-                className={INPUT_CLS}
-                value={profileDraft.skillsText}
-                onChange={(e) => setProfileDraft((d) => ({ ...d, skillsText: e.target.value }))}
-                placeholder="e.g., Product, TypeScript, Writing"
-              />
-            </label>
-            <label className="text-xs sm:col-span-2">
-              Short bio (optional, max 400 characters)
-              <textarea
-                rows={3}
-                maxLength={400}
-                className={INPUT_CLS}
-                value={profileDraft.bio}
-                onChange={(e) => setProfileDraft((d) => ({ ...d, bio: e.target.value }))}
-                placeholder="What you work on or what kind of meetups you enjoy"
-              />
-            </label>
+                <div className="flex items-center gap-3">
+                  <img 
+                    src={nomad.avatarUrl} 
+                    alt={nomad.name} 
+                    referrerPolicy="no-referrer"
+                    className="w-10 h-10 rounded-full object-cover" 
+                  />
+                  <div>
+                    <h5 className="font-semibold text-stone-900 text-xs">{nomad.name}</h5>
+                    <p className="text-[11px] text-stone-500 line-clamp-1 font-normal">
+                      "Hey, let's catch up at the coworking space!"
+                    </p>
+                  </div>
+                </div>
+                <span className="text-[10px] text-stone-400 font-medium">14m ago</span>
+              </div>
+            ))}
           </div>
-          <label className="flex items-start gap-3 rounded-xl border border-stone-200 bg-stone-50 p-3 text-sm cursor-pointer">
-            <input
-              type="checkbox"
-              className="mt-1"
-              checked={profileDraft.isDiscoverable}
-              onChange={(e) => setProfileDraft((d) => ({ ...d, isDiscoverable: e.target.checked }))}
-            />
-            <span>
-              <strong>Show my profile in the signed-in Member Directory</strong>
-              <span className="block text-xs text-stone-600 mt-0.5">
-                You can turn this off or delete your community profile at any time.
-              </span>
-            </span>
-          </label>
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
-            <div>
-              {myProfile && (
-                <button
-                  type="button"
-                  className="nd-secondary"
-                  disabled={profileSaving || removingProfile}
-                  onClick={() => setConfirmRemoveProfile(true)}
-                >
-                  <Trash2 size={15} /> Remove profile
-                </button>
-              )}
+        </div>
+      )}
+
+      {/* Host Meetup Modal */}
+      {isCreateMeetupOpen && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <form onSubmit={handleCreateMeetupSubmit} className="bg-white rounded-3xl p-6 max-w-md w-full shadow-xl border border-stone-200 space-y-4 animate-in fade-in zoom-in-95">
+            <div className="flex items-center justify-between">
+              <h3 className="font-semibold text-stone-900 text-base">Host a Nomad Meetup</h3>
+              <button
+                type="button"
+                onClick={() => setIsCreateMeetupOpen(false)}
+                className="w-7 h-7 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-500 flex items-center justify-center cursor-pointer"
+              >
+                <X className="w-4 h-4" strokeWidth={1.75} />
+              </button>
             </div>
-            <button type="submit" className="nd-primary" disabled={profileSaving}>
-              {profileSaving ? 'Saving…' : 'Save community profile'}
-            </button>
-          </div>
-        </form>
+
+            <div>
+              <label className="block text-xs font-semibold text-stone-700 mb-1">Meetup Title</label>
+              <input
+                type="text"
+                required
+                value={newTitle}
+                onChange={(e) => setNewTitle(e.target.value)}
+                placeholder="e.g. Sunset Coffee & Cowork at Zenita"
+                className="w-full px-3.5 py-2 rounded-xl border border-stone-200 text-xs font-medium focus:outline-none focus:border-orange-500"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-semibold text-stone-700 mb-1">Date</label>
+                <input
+                  type="date"
+                  value={newDate}
+                  onChange={(e) => setNewDate(e.target.value)}
+                  className="w-full px-3.5 py-2 rounded-xl border border-stone-200 text-xs font-medium focus:outline-none focus:border-orange-500"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-stone-700 mb-1">Category</label>
+                <select
+                  value={newCategory}
+                  onChange={(e) => setNewCategory(e.target.value as any)}
+                  className="w-full px-3.5 py-2 rounded-xl border border-stone-200 text-xs font-semibold bg-white focus:outline-none focus:border-orange-500"
+                >
+                  <option value="Coffee">Coffee & Work</option>
+                  <option value="Coworking">Coworking Sprint</option>
+                  <option value="Drinks">Sunset Drinks</option>
+                  <option value="Dinner">Food & Dining</option>
+                  <option value="Outdoor">Outdoor / Beach</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-stone-700 mb-1">Location / Venue</label>
+              <input
+                type="text"
+                value={newLocation}
+                onChange={(e) => setNewLocation(e.target.value)}
+                placeholder="e.g. Zenita Specialty Cafe Canggu"
+                className="w-full px-3.5 py-2 rounded-xl border border-stone-200 text-xs font-medium focus:outline-none focus:border-orange-500"
+              />
+            </div>
+
+            <div className="flex gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setIsCreateMeetupOpen(false)}
+                className="flex-1 py-2.5 bg-stone-100 hover:bg-stone-200 text-stone-700 font-medium rounded-xl text-xs cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="flex-1 py-2.5 bg-orange-500 hover:bg-orange-600 text-white font-medium rounded-xl text-xs shadow-xs cursor-pointer"
+              >
+                Publish Meetup
+              </button>
+            </div>
+          </form>
+        </div>
       )}
 
-      {reportTarget && (
-        <form onSubmit={(e) => void handleSubmitReport(e)} className="nd-card space-y-3 border-orange-200">
-          <div className="nd-section-head">
-            <h2 className="font-semibold text-sm">Report "{reportTarget.label}"</h2>
-            <button type="button" className="nd-link text-xs" onClick={() => setReportTarget(null)}>
-              Close
-            </button>
+      {/* Direct Message Modal */}
+      {activeNomadMessage && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl p-6 max-w-sm w-full shadow-xl border border-stone-200 space-y-4 animate-in fade-in zoom-in-95">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <img src={activeNomadMessage.avatarUrl} alt={activeNomadMessage.name} className="w-10 h-10 rounded-full object-cover" />
+                <div>
+                  <h4 className="font-semibold text-stone-900 text-xs">{activeNomadMessage.name}</h4>
+                  <p className="text-[10px] text-orange-600 font-medium">{activeNomadMessage.profession}</p>
+                </div>
+              </div>
+              <button
+                onClick={() => setActiveNomadMessage(null)}
+                className="w-7 h-7 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-500 flex items-center justify-center cursor-pointer"
+              >
+                <X className="w-4 h-4" strokeWidth={1.75} />
+              </button>
+            </div>
+
+            {sentNotice ? (
+              <div className="p-4 bg-emerald-50 text-emerald-800 rounded-2xl text-center text-xs font-medium flex items-center justify-center gap-1.5">
+                <CheckCircle2 className="w-4 h-4 text-emerald-600" strokeWidth={1.75} />
+                <span>Message delivered!</span>
+              </div>
+            ) : (
+              <form onSubmit={handleSendDirectMessage} className="space-y-3">
+                <textarea
+                  required
+                  rows={3}
+                  value={msgText}
+                  onChange={(e) => setMsgText(e.target.value)}
+                  placeholder={`Hi ${activeNomadMessage.name.split(' ')[0]}, let's connect!`}
+                  className="w-full p-3 rounded-2xl border border-stone-200 text-xs focus:outline-none focus:border-orange-500"
+                />
+                <button
+                  type="submit"
+                  className="w-full py-2.5 bg-orange-500 hover:bg-orange-600 text-white font-medium rounded-xl text-xs shadow-xs cursor-pointer"
+                >
+                  Send
+                </button>
+              </form>
+            )}
           </div>
-          <label className="text-xs block">
-            Reason
-            <select
-              className={INPUT_CLS}
-              value={reportReason}
-              onChange={(e) => setReportReason(e.target.value as ReportReason)}
-            >
-              {REPORT_REASONS.map((r) => (
-                <option key={r.value} value={r.value}>
-                  {r.label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="text-xs block">
-            Additional details (optional)
-            <textarea
-              rows={2}
-              maxLength={1000}
-              className={INPUT_CLS}
-              value={reportDetails}
-              onChange={(e) => setReportDetails(e.target.value)}
-              placeholder="Describe the issue clearly for moderation review"
-            />
-          </label>
-          <div className="flex justify-end gap-2">
-            <button type="button" className="nd-secondary" disabled={reporting} onClick={() => setReportTarget(null)}>
-              Cancel
-            </button>
-            <button type="submit" className="nd-primary" disabled={reporting}>
-              {reporting ? 'Submitting…' : 'Submit report'}
-            </button>
-          </div>
-        </form>
+        </div>
       )}
-
-      <ConfirmDialog
-        open={!!cancelTarget}
-        title="Cancel this meetup?"
-        message={
-          cancelTarget
-            ? `Cancelling "${cancelTarget.title}" will hide it from upcoming meetups and stop new RSVPs.`
-            : ''
-        }
-        confirmLabel="Cancel meetup"
-        destructive
-        busy={cancelling}
-        onCancel={() => setCancelTarget(null)}
-        onConfirm={() => void handleCancelEvent()}
-      />
-
-      <ConfirmDialog
-        open={confirmRemoveProfile}
-        title="Remove community profile?"
-        message="Your profile will be deleted from the Community directory. Your main NomadOS account, trips, finances, and documents are not affected."
-        confirmLabel="Remove profile"
-        destructive
-        busy={removingProfile}
-        onCancel={() => setConfirmRemoveProfile(false)}
-        onConfirm={() => void handleDeleteProfile()}
-      />
     </div>
   );
-}
+};

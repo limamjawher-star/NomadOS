@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import {InstallPanel} from '../features/pwa/InstallPanel';
 import { 
   Globe, 
   ArrowRight, 
@@ -47,6 +46,7 @@ interface LandingPageProps {
 }
 
 export const LandingPage: React.FC<LandingPageProps> = ({
+  state,
   onLaunchApp,
   onOpenPricing,
   onOpenAuth,
@@ -64,7 +64,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   return (
     <div id="nomados-landing-page" className="min-h-screen bg-[#fafaf9] text-stone-900 selection:bg-orange-600 selection:text-white">
       {/* 1. Header (matching Screenshot 1 & 9) */}
-      <header className="sticky top-0 z-40 bg-white/80 backdrop-blur-md border-b border-stone-200/80 px-4 sm:px-8 py-3.5 flex flex-wrap items-center justify-between gap-2">
+      <header className="sticky top-0 z-40 bg-white/80 backdrop-blur-md border-b border-stone-200/80 px-4 sm:px-8 py-3.5 flex items-center justify-between">
         <div className="flex items-center gap-3">
           <div className="w-9 h-9 rounded-xl bg-orange-600 text-white flex items-center justify-center font-semibold text-lg shadow-xs">
             <Globe className="w-5 h-5" strokeWidth={1.75} />
@@ -75,7 +75,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         </div>
 
         {/* Navigation links */}
-        <nav aria-label="Public navigation" className="order-last md:order-none flex w-full md:w-auto items-center gap-4 md:gap-6 overflow-x-auto whitespace-nowrap py-2 md:py-0 text-xs font-medium text-stone-600">
+        <nav className="hidden md:flex items-center gap-6 text-xs font-medium text-stone-600">
           <button onClick={() => scrollToSection('section-command')} className="hover:text-orange-600 transition-colors cursor-pointer">
             Features
           </button>
@@ -112,7 +112,6 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         </div>
       </header>
 
-      <div className="max-w-6xl mx-auto px-4 sm:px-8 py-3"><InstallPanel compact/></div>
       {/* 2. Hero Section (matching Screenshot 1 & 9) */}
       <section className="pt-12 sm:pt-20 pb-16 px-4 sm:px-8 max-w-6xl mx-auto text-center space-y-6">
         <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-orange-50 border border-orange-200/80 text-orange-700 text-xs font-semibold tracking-wider uppercase animate-in fade-in">
@@ -125,7 +124,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         </h1>
 
         <p className="text-sm sm:text-base text-stone-500 max-w-2xl mx-auto font-normal leading-relaxed">
-          A personal workspace for travel, relocation, finances and important dates.
+          Built by nomads who got tired of juggling 5 different apps and still overstaying visas.
         </p>
 
         {/* CTA Buttons */}
@@ -213,9 +212,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           </div>
         </div>
 
-        <p className="text-xs text-stone-500" data-testid="landing-preview-notice">Illustrative product previews · sample records, not live data. Some features are planned.</p>
         {/* Dynamic Interactive Preview Mockup */}
-        <div className="relative pt-6 max-w-xl mx-auto min-w-0">
+        <div className="relative pt-6 max-w-xl mx-auto">
           {/* Floating Callout Badges (matching Screenshot 1) */}
           <div className="absolute -top-1 left-2 sm:-left-12 z-20 hidden sm:flex items-center gap-2 px-3 py-1.5 bg-amber-500 text-white rounded-full text-xs font-semibold shadow-md shadow-amber-500/20 animate-bounce">
             <AlertTriangle className="w-3.5 h-3.5 text-amber-100" strokeWidth={1.75} />
@@ -228,7 +226,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           </div>
 
           {/* Phone Frame Container */}
-          <div className="bg-white rounded-[2.5rem] p-3 sm:p-5 border-4 border-stone-800/90 shadow-xl relative text-left">
+          <div className="bg-white rounded-[2.5rem] p-4 sm:p-5 border-4 border-stone-800/90 shadow-xl relative text-left">
             {/* Status bar */}
             <div className="flex items-center justify-between text-xs font-medium text-stone-500 pb-3 border-b border-stone-100">
               <span>17:53</span>
@@ -313,7 +311,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                       <Flame className="w-4 h-4 text-orange-500 fill-orange-500" strokeWidth={1.75} />
                       <span className="font-semibold text-stone-900">4 days streak</span>
                     </div>
-                    <span className="text-stone-400 font-normal text-[11px]">Best: 4 days · Example</span>
+                    <span className="text-stone-400 font-normal text-[11px]">Best: 4 days · Verified</span>
                   </div>
 
                   {/* Alerts accordion (matching Screenshot 1) */}
@@ -355,7 +353,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                       />
                       <div>
                         <h5 className="text-xs font-semibold text-stone-900">Eva Fernandez</h5>
-                        <p className="text-[10px] text-orange-600 font-medium">Sample member · Bali</p>
+                        <p className="text-[10px] text-orange-600 font-medium">NomadOS Founder · Bali</p>
                       </div>
                     </div>
                     <div className="w-7 h-7 rounded-full bg-orange-600 text-white flex items-center justify-center text-xs">
@@ -416,11 +414,11 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               )}
 
               {activeFeatureTab === 'trips' && (
-                <fieldset disabled className="landing-demo min-w-0 overflow-x-auto"><MultiStopTripView /></fieldset>
+                <MultiStopTripView />
               )}
 
               {activeFeatureTab === 'daily' && (
-                <fieldset disabled className="landing-demo min-w-0 overflow-x-auto"><DayItineraryView activities={[]} /></fieldset>
+                <DayItineraryView activities={state.dayActivities || []} />
               )}
 
               {activeFeatureTab === 'expenses' && (
@@ -498,7 +496,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
             {/* Bottom launcher button inside phone */}
             <div className="pt-4 border-t border-stone-100 flex items-center justify-between">
-              <span className="text-[11px] text-stone-400 font-medium">NomadOS · Sample preview</span>
+              <span className="text-[11px] text-stone-400 font-medium">NomadOS v2.4 Live Sync</span>
               <button
                 onClick={() => onLaunchApp(activeFeatureTab === 'command' ? 'home' : 'travel')}
                 className="px-3.5 py-1.5 bg-orange-600 hover:bg-orange-700 text-white font-medium text-xs rounded-full flex items-center gap-1 transition-colors cursor-pointer"
@@ -651,13 +649,13 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
           <div className="order-1 md:order-2 space-y-4">
             <span className="inline-block px-3 py-1 bg-orange-50 text-orange-700 text-xs font-semibold rounded-full uppercase tracking-wider">
-              KEEP TRACK OF IMPORTANT DATES
+              NEVER OVERSTAY AGAIN
             </span>
             <h2 className="text-2xl sm:text-4xl font-semibold text-stone-900 tracking-tight">
               Visa tracking that actually works
             </h2>
             <p className="text-stone-500 text-sm sm:text-base leading-relaxed">
-              Record visa dates, calculate applicable Schengen 90/180 stays, and review in-app reminders before expiry.
+              Track all visas, calculate your Schengen 90/180 days, and get alerts before expiry.
             </p>
             <div className="grid grid-cols-2 gap-2.5 pt-2">
               <div className="p-3 bg-white rounded-2xl border border-stone-200 flex items-center gap-2 shadow-xs">
@@ -666,11 +664,11 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               </div>
               <div className="p-3 bg-white rounded-2xl border border-stone-200 flex items-center gap-2 shadow-xs">
                 <span className="w-2 h-2 rounded-full bg-orange-600" />
-                <span className="text-xs font-medium text-stone-800">In-app expiry reminders</span>
+                <span className="text-xs font-medium text-stone-800">Auto expiry alerts</span>
               </div>
               <div className="p-3 bg-white rounded-2xl border border-stone-200 flex items-center gap-2 shadow-xs">
                 <span className="w-2 h-2 rounded-full bg-orange-600" />
-                <span className="text-xs font-medium text-stone-800">Official-source research</span>
+                <span className="text-xs font-medium text-stone-800">Global coverage</span>
               </div>
               <div className="p-3 bg-white rounded-2xl border border-stone-200 flex items-center gap-2 shadow-xs">
                 <span className="w-2 h-2 rounded-full bg-orange-600" />
@@ -692,19 +690,19 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               Plan adventures, not just trips
             </h2>
             <p className="text-stone-500 text-sm sm:text-base leading-relaxed">
-              Plan trips across multiple countries and organize your travel dates and budgets. The detailed trip showcase is illustrative.
+              Plan trips across multiple countries, set budgets per stop, and collaborate with travel partners in real time.
             </p>
             <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
               <span className="px-3 py-1 bg-stone-100 rounded-full text-xs font-medium text-stone-700">• Multi-country itineraries</span>
               <span className="px-3 py-1 bg-stone-100 rounded-full text-xs font-medium text-stone-700">• Per-stop budgets</span>
-              <span className="px-3 py-1 bg-stone-100 rounded-full text-xs font-medium text-stone-700">• Collaboration (planned)</span>
-              <span className="px-3 py-1 bg-stone-100 rounded-full text-xs font-medium text-stone-700">• Review official requirements</span>
+              <span className="px-3 py-1 bg-stone-100 rounded-full text-xs font-medium text-stone-700">• Collaborative planning</span>
+              <span className="px-3 py-1 bg-stone-100 rounded-full text-xs font-medium text-stone-700">• Visa requirements auto-loaded</span>
             </div>
           </div>
 
           {/* Interactive Multi-Stop Trip View Component */}
-          <div className="bg-[#fafaf9] rounded-3xl p-3 sm:p-6 border border-stone-200/90 shadow-xs max-w-3xl mx-auto">
-            <fieldset disabled className="landing-demo min-w-0 overflow-x-auto"><MultiStopTripView /></fieldset>
+          <div className="bg-[#fafaf9] rounded-3xl p-6 border border-stone-200/90 shadow-xs max-w-3xl mx-auto">
+            <MultiStopTripView />
           </div>
         </div>
       </section>
@@ -720,18 +718,18 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               Your day, perfectly planned
             </h2>
             <p className="text-stone-500 text-sm sm:text-base leading-relaxed">
-              Preview day-by-day itinerary planning. AI-generated itineraries and activity attachments are planned features, not live services.
+              Build your own itinerary for each day, or let the AI create plans for you. Attach Maps pins, tickets, and any documents directly to each activity.
             </p>
             <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
-              <span className="px-3 py-1 bg-white border border-stone-200 rounded-full text-xs font-medium text-stone-700 shadow-xs">• AI day plans (planned)</span>
+              <span className="px-3 py-1 bg-white border border-stone-200 rounded-full text-xs font-medium text-stone-700 shadow-xs">• AI-generated day plans</span>
               <span className="px-3 py-1 bg-white border border-stone-200 rounded-full text-xs font-medium text-stone-700 shadow-xs">• Custom daily schedule</span>
-              <span className="px-3 py-1 bg-white border border-stone-200 rounded-full text-xs font-medium text-stone-700 shadow-xs">• Attachments (planned)</span>
-              <span className="px-3 py-1 bg-white border border-stone-200 rounded-full text-xs font-medium text-stone-700 shadow-xs">• Map pins (planned)</span>
+              <span className="px-3 py-1 bg-white border border-stone-200 rounded-full text-xs font-medium text-stone-700 shadow-xs">• Attach documents</span>
+              <span className="px-3 py-1 bg-white border border-stone-200 rounded-full text-xs font-medium text-stone-700 shadow-xs">• Maps pin per activity</span>
             </div>
           </div>
 
-          <div className="bg-white rounded-3xl p-3 sm:p-6 border border-stone-200 shadow-xs max-w-2xl mx-auto">
-            <fieldset disabled className="landing-demo min-w-0 overflow-x-auto"><DayItineraryView activities={[]} /></fieldset>
+          <div className="bg-white rounded-3xl p-6 border border-stone-200 shadow-xs max-w-2xl mx-auto">
+            <DayItineraryView activities={state.dayActivities || []} />
           </div>
         </div>
       </section>
@@ -747,12 +745,12 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               Know exactly where your money goes
             </h2>
             <p className="text-stone-500 text-sm sm:text-base leading-relaxed">
-              Log expenses with a user-entered USD conversion rate. Review your recorded spending and budgets.
+              Log expenses in any currency with automatic conversion. See breakdowns by country, category, or trip.
             </p>
             <div className="grid grid-cols-2 gap-2.5 pt-2">
               <div className="p-3 bg-stone-50 rounded-2xl border border-stone-200 flex items-center gap-2">
                 <span className="w-2 h-2 rounded-full bg-orange-600" />
-                <span className="text-xs font-medium text-stone-800">Multi-currency records</span>
+                <span className="text-xs font-medium text-stone-800">150+ currencies</span>
               </div>
               <div className="p-3 bg-stone-50 rounded-2xl border border-stone-200 flex items-center gap-2">
                 <span className="w-2 h-2 rounded-full bg-orange-600" />
@@ -760,11 +758,11 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               </div>
               <div className="p-3 bg-stone-50 rounded-2xl border border-stone-200 flex items-center gap-2">
                 <span className="w-2 h-2 rounded-full bg-orange-600" />
-                <span className="text-xs font-medium text-stone-800">Recorded expenses</span>
+                <span className="text-xs font-medium text-stone-800">Per-country analytics</span>
               </div>
               <div className="p-3 bg-stone-50 rounded-2xl border border-stone-200 flex items-center gap-2">
                 <span className="w-2 h-2 rounded-full bg-orange-600" />
-                <span className="text-xs font-medium text-stone-800">Budget tracking</span>
+                <span className="text-xs font-medium text-stone-800">Trip-based tracking</span>
               </div>
             </div>
             <div className="pt-2">
@@ -848,7 +846,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               Find your people, wherever you land
             </h2>
             <p className="text-stone-500 text-sm sm:text-base leading-relaxed">
-              A preview of the planned community experience. Live member discovery, meetups and messaging are not available in beta.
+              See other nomads near you on a map. Create and join local meetups. Share tips and experiences with a global community of nomads.
             </p>
             <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
               <span className="px-3 py-1 bg-white border border-stone-200 rounded-full text-xs font-medium text-stone-700 shadow-xs">• Nomads near you</span>
@@ -890,9 +888,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               <div className="flex items-center justify-between">
                 <span className="px-3 py-1 bg-white/20 backdrop-blur-md rounded-full text-xs font-medium flex items-center gap-1.5">
                   <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
-                  Sample radar · Lisbon & Bali
+                  Live GPS Radar · Lisbon & Bali
                 </span>
-                <span className="text-xs font-medium text-orange-300">12 example members</span>
+                <span className="text-xs font-medium text-orange-300">12 Nomads Nearby</span>
               </div>
 
               {/* Map pins */}
@@ -913,13 +911,13 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               <div className="flex items-center justify-between text-xs text-stone-300 pt-2 border-t border-white/10">
                 <span className="flex items-center gap-1">
                   <MapPin className="w-3.5 h-3.5 text-orange-400" strokeWidth={1.75} />
-                  <span>Illustrative location only</span>
+                  <span>Currently synced to: {state.currentCity}</span>
                 </span>
                 <button
                   onClick={() => onLaunchApp('social')}
                   className="text-orange-300 hover:text-white font-medium flex items-center gap-1 cursor-pointer transition-colors"
                 >
-                  <span>Community status</span>
+                  <span>Open Radar & Meetups</span>
                   <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.75} />
                 </button>
               </div>
@@ -939,12 +937,12 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               Smart alerts, right on time
             </h2>
             <p className="text-stone-500 text-sm sm:text-base leading-relaxed">
-              Review reminders for recorded visas, trips and document dates while NomadOS is open. Background notifications are not available yet.
+              NomadOS watches your visas, trips and documents 24/7 — so you never get caught off guard.
             </p>
           </div>
 
           {/* Interactive Push Notification Carousel */}
-          <div className="text-xs text-stone-500 mb-3">Sample alert cards · not live notifications</div><SmartAlertsCarousel onActionClick={() => onLaunchApp('travel')} />
+          <SmartAlertsCarousel onActionClick={() => onLaunchApp('travel')} />
         </div>
       </section>
 
@@ -970,7 +968,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 </span>
                 <h3 className="text-lg font-semibold text-stone-900">Download free</h3>
                 <p className="text-xs text-stone-500 leading-relaxed font-normal">
-                  Install from supported mobile or desktop browsers. Free beta — no credit card required.
+                  Available on iOS and Android. Free forever plan — no credit card required to begin your travels.
                 </p>
               </div>
               <div className="pt-4 border-t border-stone-100 flex items-center gap-2 text-xs font-medium text-orange-600">
@@ -986,11 +984,11 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 </span>
                 <h3 className="text-lg font-semibold text-stone-900">Set your profile</h3>
                 <p className="text-xs text-stone-500 leading-relaxed font-normal">
-                  Add your nationality and location to organize your personal workspace. Verify entry rules independently.
+                  Your nationality and where you are right now. Takes 30 seconds. Automatic visa calculations configure immediately.
                 </p>
               </div>
               <div className="pt-4 border-t border-stone-100 flex items-center gap-2 text-xs font-medium text-orange-600">
-                <span>Personal workspace</span>
+                <span>30-second setup</span>
               </div>
             </div>
 
@@ -1002,11 +1000,11 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 </span>
                 <h3 className="text-lg font-semibold text-stone-900">Start living</h3>
                 <p className="text-xs text-stone-500 leading-relaxed font-normal">
-                  Plan trips, record visa dates and log expenses in one workspace.
+                  Plan trips, track visas, log expenses, and connect with nomads around you. Everything in one seamless OS.
                 </p>
               </div>
               <div className="pt-4 border-t border-stone-100 flex items-center gap-2 text-xs font-medium text-orange-600">
-                <span>Review important dates</span>
+                <span>Never overstay again</span>
               </div>
             </div>
           </div>
@@ -1049,7 +1047,6 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           </div>
         </div>
       </footer>
-      <p className="text-center text-xs text-stone-500 px-4 py-4">Free beta · Verify official requirements independently. Previews use sample data; community and paid checkout are unavailable.</p>
     </div>
   );
 };

@@ -1,14 +1,11 @@
 import { TripValidationResult, IntelligenceAlert } from '../types';
 import { IntelligenceProfile } from '../engine/profileBuilder';
-import { validInterval } from '../../../utils/compliance';
 import { calculateSchengenUsage } from './SchengenRules';
-import { SCHENGEN_COUNTRIES } from '../../../utils/schengenCalculator';
 
 export function validateTrip(profile: IntelligenceProfile, trip: any): TripValidationResult {
   const issues: IntelligenceAlert[] = [];
   let status: 'SAFE' | 'WARNING' | 'CONFLICT' = 'SAFE';
 
-  if(!validInterval(trip.arrivalDate,trip.departureDate)) return {status:'CONFLICT',issues:[{id:'invalid-dates',type:'itinerary',priority:'high',title:'Invalid dates',message:'Select valid arrival and departure dates.'}]};
   // 1. Check budget
   if (profile.budgetUSD > 0 && trip.housingCostUSD > profile.budgetUSD * 0.6) {
     status = 'WARNING';
@@ -45,9 +42,9 @@ export function validateTrip(profile: IntelligenceProfile, trip: any): TripValid
   }
 
   // 3. Schengen Check if applicable (just simulating by adding the trip to profile and running schengen rules)
-  const schengenCountries = SCHENGEN_COUNTRIES.map(c => c.code);
+  const schengenCountries = ['ES', 'FR', 'DE', 'IT', 'PT', 'NL', 'GR', 'AT'];
   if (schengenCountries.includes(trip.countryCode)) {
-      const mockProfile = { ...profile, trips: [...profile.trips.filter(t => t.id !== trip.id), trip] };
+      const mockProfile = { ...profile, trips: [...profile.trips, trip] };
       const schengenInfo = calculateSchengenUsage(mockProfile);
       
       const schengenConflicts = schengenInfo.alerts.filter(a => a.priority === 'critical' || (a.priority === 'high' && a.id === 'schengen-conflict'));

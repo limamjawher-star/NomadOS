@@ -1,4 +1,3 @@
-import {baseVersion} from './syncPolicy';
 import { db } from '../lib/db';
 import { v4 as uuidv4 } from 'uuid';
 import { TripDestination, NomadExpense, SchengenStay, NomadIncomeStream, NomadFinancialGoal, TaxPresence } from '../types';
@@ -7,7 +6,7 @@ export class AppServices {
   // TRIPS
   static async addTrip(userId: string, trip: TripDestination) {
     await db.trips.put({
-      id: uuidv4(),
+      id: trip.id || uuidv4(),
       user_id: userId,
       city: trip.city,
       country: trip.country,
@@ -27,17 +26,14 @@ export class AppServices {
     });
   }
 
-  static async deleteTrip(userId: string, id: string) {
-    await db.transaction('rw',db.trips,async()=>{
-      const row=await db.trips.get(id);if(!row||row.user_id!==userId)throw Error('Record not found');
-      await db.trips.update(id,{base_updated_at:baseVersion(row),deleted_at:new Date().toISOString(),updated_at:new Date().toISOString(),sync_status:row.sync_status==='pending_insert'?'pending_insert':'pending_delete'});
-    });
+  static async deleteTrip(id: string) {
+    await db.trips.update(id, { deleted_at: new Date().toISOString(), sync_status: 'pending_delete' });
   }
 
   // EXPENSES
   static async addExpense(userId: string, exp: NomadExpense) {
     await db.expenses.put({
-      id: uuidv4(),
+      id: exp.id || uuidv4(),
       user_id: userId,
       date: exp.date,
       description: exp.description,
@@ -55,17 +51,14 @@ export class AppServices {
     });
   }
 
-  static async deleteExpense(userId: string, id: string) {
-    await db.transaction('rw',db.expenses,async()=>{
-      const row=await db.expenses.get(id);if(!row||row.user_id!==userId)throw Error('Record not found');
-      await db.expenses.update(id,{base_updated_at:baseVersion(row),deleted_at:new Date().toISOString(),updated_at:new Date().toISOString(),sync_status:row.sync_status==='pending_insert'?'pending_insert':'pending_delete'});
-    });
+  static async deleteExpense(id: string) {
+    await db.expenses.update(id, { deleted_at: new Date().toISOString(), sync_status: 'pending_delete' });
   }
 
   // SCHENGEN
   static async addSchengenStay(userId: string, stay: SchengenStay) {
     await db.schengenStays.put({
-      id: uuidv4(),
+      id: stay.id || uuidv4(),
       user_id: userId,
       country: stay.country,
       country_code: stay.countryCode,
@@ -79,17 +72,14 @@ export class AppServices {
     });
   }
 
-  static async deleteSchengenStay(userId: string, id: string) {
-    await db.transaction('rw',db.schengenStays,async()=>{
-      const row=await db.schengenStays.get(id);if(!row||row.user_id!==userId)throw Error('Record not found');
-      await db.schengenStays.update(id,{base_updated_at:baseVersion(row),deleted_at:new Date().toISOString(),updated_at:new Date().toISOString(),sync_status:row.sync_status==='pending_insert'?'pending_insert':'pending_delete'});
-    });
+  static async deleteSchengenStay(id: string) {
+    await db.schengenStays.update(id, { deleted_at: new Date().toISOString(), sync_status: 'pending_delete' });
   }
 
   // INCOMES
   static async addIncome(userId: string, inc: NomadIncomeStream) {
     await db.income.put({
-      id: uuidv4(),
+      id: inc.id || uuidv4(),
       user_id: userId,
       source: inc.source,
       type: inc.type,
@@ -106,25 +96,19 @@ export class AppServices {
     });
   }
 
-  static async deleteIncome(userId: string, id: string) {
-    await db.transaction('rw',db.income,async()=>{
-      const row=await db.income.get(id);if(!row||row.user_id!==userId)throw Error('Record not found');
-      await db.income.update(id,{base_updated_at:baseVersion(row),deleted_at:new Date().toISOString(),updated_at:new Date().toISOString(),sync_status:row.sync_status==='pending_insert'?'pending_insert':'pending_delete'});
-    });
+  static async deleteIncome(id: string) {
+    await db.income.update(id, { deleted_at: new Date().toISOString(), sync_status: 'pending_delete' });
   }
 
   // TAX PRESENCE
   static async updateTaxPresence(userId: string, tp: TaxPresence) {
-     await db.transaction('rw',db.taxPresence,async()=>{
      const existing = await db.taxPresence.get(tp.id);
      if (existing) {
-         if (existing.user_id !== userId) throw new Error('Record not found');
          await db.taxPresence.update(tp.id, {
-             base_updated_at:baseVersion(existing),
              days_spent: tp.daysSpent,
              tax_residency_risk: tp.taxResidencyRisk,
              updated_at: new Date().toISOString(),
-             sync_status: existing.sync_status === 'pending_insert' ? 'pending_insert' : 'pending_update'
+             sync_status: 'pending_update'
          });
      } else {
          await db.taxPresence.put({
@@ -144,13 +128,12 @@ export class AppServices {
             deleted_at: null
          });
      }
-     });
   }
 
   // GOALS
   static async addGoal(userId: string, goal: NomadFinancialGoal) {
      await db.goals.put({
-        id: uuidv4(),
+        id: goal.id || uuidv4(),
         user_id: userId,
         title: goal.title,
         target_usd: goal.targetUSD,
@@ -165,18 +148,11 @@ export class AppServices {
      });
   }
 
-  static async updateGoal(userId: string, id: string, contribution: number) {
-     await db.transaction('rw',db.goals,async()=>{
-     const row = await db.goals.get(id);
-     if (!row || row.user_id !== userId) throw new Error('Record not found');
-     if (row.deleted_at || !Number.isFinite(contribution) || contribution <= 0 || contribution > 100000000) throw Error('Invalid goal contribution');
-     const newAmount = Math.min(row.target_usd, Math.round((row.current_usd + contribution)*100)/100);
+  static async updateGoal(id: string, newAmount: number) {
      await db.goals.update(id, {
-         base_updated_at:baseVersion(row),
          current_usd: newAmount,
          updated_at: new Date().toISOString(),
-         sync_status: row.sync_status === 'pending_insert' ? 'pending_insert' : 'pending_update'
-     });
+         sync_status: 'pending_update'
      });
   }
 }

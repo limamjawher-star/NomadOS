@@ -1,6 +1,0 @@
-# Phase 2B — Sync integrity
-Local owner filters apply on every table. Requests recheck the active session before network operations. Writes require a returned matching row, retain pending operations on failure, and compare the local snapshot transactionally before acknowledging. Pulls use stable ID pagination and retain local pending edits. Remote tombstones are retained locally as synced deleted records. Concurrent calls request a follow-up pass. Reconnect, periodic retry and a manual status control expose failure rather than silently claiming success.
-
-Known limits: existing SQL schemas conflict; the original SELECT policies hide tombstones. Until live schema/RLS review, soft delete acknowledgements and cross-device deletions may fail; pending data is retained. Clock-based conflict detection is conservative, not a true server revision protocol. No live Supabase database was changed. Browser storage is not encrypted; do not accept sensitive real records until two-account tests, schema checks, conflict-resolution UI, retention and private storage gates pass. Session-only settings and existing local records have not been migrated or deleted.
-
-Regression tests exercise ownership, acknowledgement and pull decision logic; browser and live database integration tests remain mandatory.

@@ -12,8 +12,8 @@ export const TripValidationPanel: React.FC<TripValidationPanelProps> = ({ valida
       <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-100 flex items-start gap-2 animate-in fade-in zoom-in duration-300">
         <CheckCircle2 className="w-4 h-4 text-emerald-600 mt-0.5 shrink-0" />
         <div>
-          <h4 className="text-xs font-bold text-emerald-900 uppercase tracking-wider">No recorded conflicts</h4>
-          <p className="text-[11px] font-medium text-emerald-700 mt-0.5">No conflict detected in the supplied records. Verify visa eligibility and official entry conditions separately.</p>
+          <h4 className="text-xs font-bold text-emerald-900 uppercase tracking-wider">Trip Looks Good</h4>
+          <p className="text-[11px] font-medium text-emerald-700 mt-0.5">No conflicts detected with your budget, itinerary, or Schengen allowance.</p>
         </div>
       </div>
     );

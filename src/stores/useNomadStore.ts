@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { persist, createJSONStorage } from 'zustand/middleware';
 import { INITIAL_NOMAD_DATA } from '../data/defaultData';
 import {
   NomadState,
@@ -41,14 +42,17 @@ interface NomadStore extends NomadState {
 }
 
 export const useNomadStore = create<NomadStore>()(
-  (set) => ({
+  persist(
+    (set) => ({
       ...INITIAL_NOMAD_DATA,
 
       updateUser: (updated) => set((state) => ({
         user: { ...state.user, ...updated }
       })),
 
-      upgradePro: (_plan) => {},
+      upgradePro: (plan) => set((state) => ({
+        user: { ...state.user, isPro: true, subscriptionPlan: plan }
+      })),
 
       signIn: (userData) => set((state) => ({
         user: { ...state.user, ...userData, id: userData.id || state.user.id }
@@ -82,22 +86,19 @@ export const useNomadStore = create<NomadStore>()(
       })),
 
       addEvent: (title, date, city) => set((state) => {
-        const cleanTitle = title.trim();
-        const cleanCity = city.trim();
-        if (!cleanTitle || !cleanCity || !date) return state;
         const newEvent: NomadEvent = {
-          id: crypto.randomUUID(),
-          title: cleanTitle,
-          city: cleanCity,
-          country: '',
+          id: `ev-${Date.now()}`,
+          title,
+          city,
+          country: 'Portugal', // Need a utility to resolve country from city eventually
           date,
-          time: '18:30',
-          location: cleanCity,
+          time: '19:00',
+          location: 'Nomad Cafe',
           attendeesCount: 1,
           isAttending: true,
           hostName: state.user.name || 'You',
           hostAvatar: state.user.avatarUrl,
-          category: 'Coworking'
+          category: 'Drinks'
         };
         return { events: [newEvent, ...state.events] };
       }),
@@ -111,22 +112,18 @@ export const useNomadStore = create<NomadStore>()(
       })),
 
       addCityToTrip: (city) => set((state) => {
-        const start = new Date();
-        const end = new Date(start);
-        end.setDate(end.getDate() + 7);
-        const fmt = (d: Date) => [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-');
         const newTrip: TripDestination = {
-          id: crypto.randomUUID(),
+          id: `trip-${Date.now()}`,
           city: city.name,
           country: city.country,
           countryCode: city.countryCode,
-          arrivalDate: fmt(start),
-          departureDate: fmt(end),
+          arrivalDate: '2026-06-01',
+          departureDate: '2026-07-01',
           accommodationStatus: 'Searching',
-          housingCostUSD: 0,
-          visaType: 'Verify entry rules',
-          timezone: 'UTC',
-          coverUrl: city.imageUrl || undefined
+          housingCostUSD: city.costPerMonthUSD * 0.4,
+          visaType: 'Tourist / Visa-free',
+          timezone: 'GMT+1',
+          coverUrl: city.imageUrl
         };
         return { trips: [...state.trips, newTrip] };
       }),
@@ -183,5 +180,10 @@ export const useNomadStore = create<NomadStore>()(
 
       setStateData: (data) => set(data),
 
-    })
+    }),
+    {
+      name: 'nomados_state_v3',
+      storage: createJSONStorage(() => localStorage),
+    }
+  )
 );

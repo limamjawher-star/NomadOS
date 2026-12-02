@@ -27,10 +27,3 @@ dist-ssr
 .env
 .env.production
 .env.local
-
-/build-server/
-/dev-dist/
-/coverage/
-/.vercel/
-.env.*
-!.env.example
